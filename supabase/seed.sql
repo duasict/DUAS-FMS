@@ -4,18 +4,19 @@
 -- Creates: 1 organization + 1 CRP admin account
 -- ════════════════════════════════════════════════════════════════════════════
 --
--- After running this script, sign in to the app with:
---   Email   : admin@duas.mil
---   Password: Admin@DUAS2025!
---
--- IMPORTANT: Change the password immediately after first login.
+-- Set v_email and v_password below before running, and do not commit them.
 -- ════════════════════════════════════════════════════════════════════════════
 
 DO $$
 DECLARE
   v_org_id   UUID;
   v_user_id  UUID := gen_random_uuid();
+  v_email    TEXT := '';  -- the admin's email address
+  v_password TEXT := '';  -- at least 12 characters
 BEGIN
+  IF v_email = '' OR length(v_password) < 12 THEN
+    RAISE EXCEPTION 'Set v_email and a v_password of at least 12 characters first';
+  END IF;
 
   -- ── 1. Organization ─────────────────────────────────────────────────────
   INSERT INTO public.organizations (name, code, address)
@@ -49,8 +50,8 @@ BEGIN
     v_user_id,
     'authenticated',
     'authenticated',
-    'admin@duas.mil',
-    crypt('Admin@DUAS2025!', gen_salt('bf')),
+    v_email,
+    crypt(v_password, gen_salt('bf')),
     NOW(),           -- email pre-confirmed
     NOW(),
     '{"provider":"email","providers":["email"]}',
@@ -74,15 +75,15 @@ BEGIN
   ) VALUES (
     gen_random_uuid(),
     v_user_id,
-    jsonb_build_object('sub', v_user_id::text, 'email', 'admin@duas.mil'),
+    jsonb_build_object('sub', v_user_id::text, 'email', v_email),
     'email',
-    'admin@duas.mil',   -- provider_id for email = email address
+    v_user_id::text,   -- provider_id for email = user id
     NOW(),
     NOW(),
     NOW()
   );
 
-  RAISE NOTICE 'Created auth user: admin@duas.mil (id: %)', v_user_id;
+  RAISE NOTICE 'Created auth user: % (id: %)', v_email, v_user_id;
 
   -- ── 3. Profile (trigger auto-creates a bare row; we update it) ───────────
   -- Wait a moment for the trigger, then update with full data
@@ -97,12 +98,10 @@ BEGIN
   -- If trigger hasn't fired yet, insert directly
   IF NOT FOUND THEN
     INSERT INTO public.profiles (id, name, email, role, unit, organization_id)
-    VALUES (v_user_id, 'DUAS Administrator', 'admin@duas.mil', 'crp',
+    VALUES (v_user_id, 'DUAS Administrator', v_email, 'crp',
             'UAS Operations Command', v_org_id);
   END IF;
 
   RAISE NOTICE 'Seed complete.  org_id=%, admin_id=%', v_org_id, v_user_id;
-  RAISE NOTICE 'Login: admin@duas.mil / Admin@DUAS2025!';
-  RAISE NOTICE '⚠ Change the password after first login!';
 
 END $$;
