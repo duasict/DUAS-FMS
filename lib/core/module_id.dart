@@ -19,3 +19,13 @@ class ModuleUnavailableException implements Exception {
   @override
   String toString() => '${module.label} is unavailable: $cause';
 }
+
+/// What [load] returns, or [fallback] when its module is unavailable. For
+/// screens that combine several modules and can do without one of them.
+Future<T> availableOr<T>(T fallback, Future<T> Function() load) async {
+  try {
+    return await load();
+  } on ModuleUnavailableException {
+    return fallback;
+  }
+}

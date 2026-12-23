@@ -167,6 +167,14 @@ class MaintenanceRepository {
       (await db.database).update(table, {'is_synced': 1},
           where: 'id = ?', whereArgs: [id]);
 
+  /// Gives up on uploading logs. They stay on this device.
+  Future<void> skipUnsyncedLogs() async {
+    for (final table in ['maintenance_logs', 'battery_logs']) {
+      await (await db.database)
+          .update(table, {'is_synced': 1}, where: 'is_synced = 0');
+    }
+  }
+
   /// Records the cloud ids of [table] rows, keyed by local id.
   Future<void> saveCloudIds(String table, Map<int, String> cloudIds) async {
     final batch = (await db.database).batch();
