@@ -332,6 +332,28 @@ CREATE TABLE IF NOT EXISTS public.maintenance_logs (
   created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- ─── Equipment Locker ─────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.equipment (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  equipment_code   TEXT NOT NULL DEFAULT '',
+  name             TEXT NOT NULL DEFAULT '',
+  type             TEXT NOT NULL DEFAULT 'other',
+  serial_number    TEXT NOT NULL DEFAULT '',
+  model            TEXT NOT NULL DEFAULT '',
+  manufacturer     TEXT NOT NULL DEFAULT '',
+  description      TEXT NOT NULL DEFAULT '',
+  battery_type     TEXT NOT NULL DEFAULT '',
+  capacity_mah     INTEGER DEFAULT 0,
+  condition        TEXT NOT NULL DEFAULT 'serviceable',
+  quantity         INTEGER DEFAULT 1,
+  storage_location TEXT NOT NULL DEFAULT '',
+  purchase_date    TEXT NOT NULL DEFAULT '',
+  notes            TEXT NOT NULL DEFAULT '',
+  organization_id  UUID REFERENCES public.organizations(id),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT equipment_code_org_unique UNIQUE (equipment_code, organization_id)
+);
+
 -- ─── Battery Logs (Annex A-10) ────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.battery_logs (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -411,28 +433,6 @@ CREATE TABLE IF NOT EXISTS public.alerts (
   user_id         UUID REFERENCES public.profiles(id),
   organization_id UUID REFERENCES public.organizations(id),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
--- ─── Equipment Locker ─────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.equipment (
-  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  equipment_code   TEXT NOT NULL DEFAULT '',
-  name             TEXT NOT NULL DEFAULT '',
-  type             TEXT NOT NULL DEFAULT 'other',
-  serial_number    TEXT NOT NULL DEFAULT '',
-  model            TEXT NOT NULL DEFAULT '',
-  manufacturer     TEXT NOT NULL DEFAULT '',
-  description      TEXT NOT NULL DEFAULT '',
-  battery_type     TEXT NOT NULL DEFAULT '',
-  capacity_mah     INTEGER DEFAULT 0,
-  condition        TEXT NOT NULL DEFAULT 'serviceable',
-  quantity         INTEGER DEFAULT 1,
-  storage_location TEXT NOT NULL DEFAULT '',
-  purchase_date    TEXT NOT NULL DEFAULT '',
-  notes            TEXT NOT NULL DEFAULT '',
-  organization_id  UUID REFERENCES public.organizations(id),
-  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT equipment_code_org_unique UNIQUE (equipment_code, organization_id)
 );
 
 -- ════════════════════════════════════════════════════════════════════════════
