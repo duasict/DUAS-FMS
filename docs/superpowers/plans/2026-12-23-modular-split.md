@@ -25,7 +25,7 @@
 
 ## Tasks
 - [x] **1. Stop deleting the database.** `DatabaseHelper._initDb` keeps the file and throws. Test: an unreadable file survives an open attempt.
-- [ ] **2. Core.** `ModuleDatabase` (open, `status`, `retry()`, `startFresh()`), `LegacyDatabase` (old file, v1 to v17 upgrades), `CoreRepository` (profile, alerts, profile mirror). Tests: import with counts, interrupted import, start fresh keeps the file, id seeding, profile mirror.
+- [x] **2. Core.** `ModuleDatabase` (open, `status`, `retry()`, `startFresh()`), `LegacyDatabase` (old file, v1 to v17 upgrades), `CoreRepository` (profile, alerts, profile mirror). Tests: import with counts, interrupted import, start fresh keeps the file, id seeding, profile mirror.
 - [ ] **3. Maintenance repository.** Tests: stock codes, cycle counts, unsynced rows.
 - [ ] **4. Flight repository.** Tests: copies, progress columns, equipment join against the copy.
 - [ ] **5. Planning repository.** Tests: paging, crew filter, mission numbering, plan columns.
