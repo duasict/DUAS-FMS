@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../core/module_id.dart';
+import '../../integration/app_modules.dart';
+import '../../integration/module_gate.dart';
 import '../../models/mission.dart';
 import '../../providers/user_profile_provider.dart';
 import '../../services/org_settings_service.dart';
@@ -86,11 +88,13 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
   Future<void> _compute() async {
     setState(() { _isLoading = true; _stats = null; });
 
-    final db = DatabaseHelper.instance;
-    final allMissions    = await db.getMissions();
-    final allMaintenance = await db.getMaintenanceLogs();
-    final allBattery     = await db.getBatteryLogs();
-    final allIncidents   = await db.getIncidentReports();
+    final app = AppModules.instance;
+    const none = <Map<String, dynamic>>[];
+    final allMissions = await availableOr(<Mission>[], app.missions.getMissions);
+    final allMaintenance =
+        await availableOr(none, app.maintenance.getMaintenanceLogs);
+    final allBattery = await availableOr(none, app.maintenance.getBatteryLogs);
+    final allIncidents = await availableOr(none, app.flight.getIncidentReports);
 
     // Filter by date range (use mission.date string 'YYYY-MM-DD')
     final fromStr = _fmtDate(_from);
@@ -142,6 +146,17 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
       });
     }
   }
+
+  /// A summary with a module missing would look complete once it is a PDF, so
+  /// it is not exported.
+  static const _modules = [
+    ModuleId.planning,
+    ModuleId.flight,
+    ModuleId.maintenance,
+  ];
+
+  bool get _incomplete =>
+      AppModules.instance.unavailable.any(_modules.contains);
 
   // ── PDF export ────────────────────────────────────────────────────────────
 
@@ -215,7 +230,7 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
             IconButton(
               icon: const Icon(Icons.picture_as_pdf_outlined),
               tooltip: 'Export PDF',
-              onPressed: (!isCrp || _isLoading || _stats == null)
+              onPressed: (!isCrp || _isLoading || _stats == null || _incomplete)
                   ? null
                   : _export,
             ),
@@ -250,6 +265,10 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
           ]),
         ),
 
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: ModuleStatusBanner(modules: _modules, onRecovered: _compute),
+        ),
         const SizedBox(height: 14),
 
         // ── Stats body ──────────────────────────────────────────────────
@@ -267,6 +286,7 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
   }
 
   Widget _buildStats(_Stats s) {
+    final app = AppModules.instance;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       children: [
@@ -289,7 +309,8 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
                 '${s.totalFlightHours.toStringAsFixed(1)} hrs'),
           ],
         ),
-        _StatCard(
+        if (!app.maintenance.db.isUnavailable)
+          _StatCard(
           icon: Icons.build_outlined,
           color: AppColors.primaryLight,
           title: 'Maintenance',
@@ -297,7 +318,8 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
             _Item('Log Entries', '${s.maintenance.length}'),
           ],
         ),
-        _StatCard(
+        if (!app.maintenance.db.isUnavailable)
+          _StatCard(
           icon: Icons.battery_charging_full,
           color: s.degradedBattery > 0 ? AppColors.danger : AppColors.success,
           title: 'Battery Health',
@@ -307,7 +329,8 @@ class _FleetSummaryScreenState extends State<FleetSummaryScreen> {
                 color: s.degradedBattery > 0 ? AppColors.danger : null),
           ],
         ),
-        _StatCard(
+        if (!app.flight.db.isUnavailable)
+          _StatCard(
           icon: Icons.warning_amber_outlined,
           color: s.openIncidents > 0 ? AppColors.danger : AppColors.success,
           title: 'Safety & Incidents',

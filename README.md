@@ -96,6 +96,7 @@ DUAS FMS Mobile provides a complete end-to-end mission management workflow for R
 - Supabase email/password authentication
 - Offline-first: encrypted SQLite is the primary local store; cloud sync pushes when online
 - Synced tables: missions (with crew, HIRA, checklists, flight plan, fit-to-fly record, flight log, flight legs), aircraft, equipment, mission equipment assignments, fit-to-fly battery selections, maintenance logs, battery logs, incident reports, mission documents
+- Each module syncs separately; Data & Storage names any that still has records to send
 - Unsynced-record badge in the nav bar reflects all pending tables
 - Password reset via email
 
@@ -125,50 +126,50 @@ DUAS FMS Mobile provides a complete end-to-end mission management workflow for R
 
 ```
 lib/
-├── database/               # DatabaseHelper — encrypted SQLite, schema v17
+├── core/                   # Shared by every module, depends on none of them
+│   ├── data/               # Profile and alerts, tables that modules keep copies of
+│   ├── database/           # Opens, imports and recovers one module's database
+│   ├── legacy/             # Reads the single database of v1.2.0 and older
+│   └── sync/               # Cloud access and upload helpers
+├── modules/
+│   ├── planning/           # Missions, crew, documents, flight plan, HIRA, CRP concurrence
+│   ├── flight/             # Equipment checklist, Fit-to-Fly, Annex A checklists, flight log, incidents
+│   └── maintenance/        # Aircraft, equipment locker, battery and maintenance logs
+│       ├── data/           # Repository: the only code that touches the module's database
+│       ├── screens/
+│       └── sync/           # What the module uploads
+├── integration/            # Start-up, copies between modules, routes, recovery screen
 ├── models/                 # Mission, Aircraft, EquipmentItem, UserProfile, HiraRow, etc.
 ├── providers/              # ChangeNotifier providers (App, Theme, UserProfile, OrgSettings)
-├── screens/
-│   ├── aircraft/           # Fleet management
-│   ├── alerts/             # Notification centre
-│   ├── battery/            # Battery log & history
-│   ├── checklists/         # Base checklist screen + Pre/In/Post-flight screens
-│   ├── dashboard/          # Home dashboard
-│   ├── document_submission/# Mission document upload (Travel Order, Site Permission, etc.)
-│   ├── equipment_checklist/# Equipment verification checklist
-│   ├── equipment_locker/   # Equipment inventory (list + add/edit)
-│   ├── fit_to_fly/         # Fit-to-Fly declaration + battery slot assignment
-│   ├── flight_log/         # Flight log entry
-│   ├── flight_planning/    # Coverage map + flight plan form
-│   ├── hira/               # Hazard identification & risk assessment
-│   ├── incidents/          # Incident reports
-│   ├── license/            # CAAP license verification (OCR + face detection)
-│   ├── maintenance/        # Maintenance log
-│   ├── mission_approval/   # CRP concurrence workflow
-│   ├── mission_details/    # Mission detail view + step navigation
-│   ├── missions/           # Mission list, creation, and editing
-│   ├── more/               # Profile, Equipment Locker, Battery Log, Settings
-│   ├── onboarding/         # Sign-up (org + personal) and org setup
-│   ├── reports/            # Flight report log + fleet summary
-│   └── shared/             # Reusable mission flow widgets
-├── services/
-│   ├── org_settings_service.dart  # Org branding persistence
-│   ├── pdf_generator_service.dart # Annex A/D PDF generation
-│   ├── supabase_service.dart      # Auth, Supabase client, upsert/replace helpers
-│   └── sync_service.dart          # Cloud sync orchestration (connectivity, ordering, retry)
+├── screens/                # Screens outside the modules: dashboard, mission details, reports, alerts, sign-up
+├── services/               # Supabase auth, sync scheduling, PDF generation, org settings
 ├── theme/                  # AppTheme, AppColors, dark/light colour schemes
-├── utils/
-│   ├── app_constants.dart  # White-label config defaults
-│   └── geo_utils.dart      # Shared polygon area calculation (spherical excess)
-└── widgets/
-    ├── checklist_tile.dart
-    ├── mission_document_row.dart  # Shared doc row widget (details + report log)
-    ├── mission_card.dart
-    └── stat_card.dart
+├── utils/                  # White-label defaults, polygon area calculation
+└── widgets/                # Shared widgets
 supabase/
 ├── schema.sql              # PostgreSQL schema with RLS policies
 └── seed.sql                # Initial org + CRP admin seed
+test/                       # Unit, module isolation, sync and widget tests
 ```
+
+---
+
+## Modules
+
+The app is one install made of three modules. Each has its own encrypted database, so a database that will not open takes down its own module only.
+
+| Module | Database | Owns |
+|--------|----------|------|
+| Flight Planning | `fms_planning.db` | Missions, crew, documents, flight plans, HIRA |
+| Flight | `fms_flight.db` | Checklists, Fit-to-Fly, equipment used, flight logs, incidents |
+| Maintenance | `fms_maintenance.db` | Aircraft, equipment, battery logs, maintenance logs |
+| Core (shared) | `fms_core.db` | User profile and alerts |
+
+- **Copies instead of shared tables.** Planning and Flight keep their own copy of what they need from other modules, so a flight can be recorded while Planning or Maintenance is unavailable. Copies are brought up to date when the owner changes and at start-up.
+- **Recovery.** An unavailable module shows **Try again** and **Start fresh**. Starting fresh sets the damaged file aside, never deletes it, and restores what the other modules hold a copy of.
+- **Incomplete reports.** Reports name the module they are missing, and the fleet summary cannot be exported until it is back.
+- **Upgrading.** Data from v1.2.0 and older is copied into the module databases on first start and the row counts are checked. The old database file is kept as a backup.
+- **Imports.** A module must not import another module; `test/architecture_test.dart` fails if one does. Use `lib/integration/module_routes.dart` to open another module's screen.
 
 ---
 
@@ -210,6 +211,12 @@ supabase/
    ```bash
    flutter run
    ```
+   A debug build starts with sample missions and aircraft when there is no data yet.
+
+5. **Run the tests**
+   ```bash
+   flutter test
+   ```
 
 ### White-labelling
 
@@ -227,10 +234,10 @@ Default fallback values live in `lib/utils/app_constants.dart` and `lib/services
 
 ## Database Schema
 
-The app uses a **dual-database** architecture:
+Records live on the device first and in the cloud second:
 
-- **SQLite** (local, encrypted) — primary store, always available offline. Schema version **17**.
-- **Supabase / PostgreSQL** (cloud) — sync target with full RLS multi-tenancy. Sync runs automatically when online.
+- **SQLite** (local, encrypted) — four files, one per module plus one shared (see [Modules](#modules)). Primary store, always available offline.
+- **Supabase / PostgreSQL** (cloud) — sync target with full RLS multi-tenancy. Each module uploads on its own when online, so one failing does not hold back the others.
 
 Key local tables: `missions`, `mission_crew`, `mission_flights`, `mission_documents`, `hira_rows`, `checklist_items`, `checklist_timestamps`, `flight_plans`, `fit_to_fly_records`, `fit_to_fly_batteries`, `flight_logs`, `maintenance_logs`, `battery_logs`, `incident_reports`, `equipment`, `mission_equipment`, `aircraft`, `profiles`, `alerts`.
 

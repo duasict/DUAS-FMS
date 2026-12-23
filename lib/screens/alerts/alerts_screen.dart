@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../core/module_id.dart';
+import '../../modules/planning/data/planning_repository.dart';
+import '../../core/data/core_repository.dart';
 import '../../models/alert_model.dart';
 import '../../providers/app_provider.dart';
 import '../../services/supabase_service.dart';
@@ -261,23 +263,18 @@ class _AlertDetailSheetState extends State<_AlertDetailSheet> {
     try {
       // 1 — Update local mission record if present on this device
       if (mId != null) {
-        final mission = await DatabaseHelper.instance.getMissionById(mId);
-        if (mission != null) {
-          await DatabaseHelper.instance.updateMission(
-              mission.copyWith(crpConcurrenceStatus: decision));
-        }
+        await PlanningRepository.instance.setConcurrence(mId, decision);
       }
 
       // 2 — Mark alert as decided locally
       if (widget.alert.id != null) {
-        await DatabaseHelper.instance
-            .updateAlertStatus(widget.alert.id!, decision);
+        await CoreRepository.instance.updateAlertStatus(widget.alert.id!, decision);
       }
 
       // 3 — Write decision directly to Supabase so the RPIC's 60-second poll
       //     picks it up immediately, without waiting for the next sync cycle.
       if (mRef != null && mRef.isNotEmpty && SupabaseService.isSignedIn) {
-        final profile = await DatabaseHelper.instance.getUserProfile();
+        final profile = await CoreRepository.instance.getUserProfile();
         final orgId   = profile?.organizationId ?? '';
         if (orgId.isNotEmpty) {
           try {
@@ -308,6 +305,13 @@ class _AlertDetailSheetState extends State<_AlertDetailSheet> {
             decision == 'approved' ? 'Mission approved.' : 'Mission rejected.'),
         backgroundColor:
             decision == 'approved' ? AppColors.success : AppColors.danger,
+      ));
+    } on ModuleUnavailableException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${e.module.label} is grounded! Fix it from the '
+            'dashboard, then decide again.'),
+        backgroundColor: AppColors.danger,
       ));
     } finally {
       if (mounted) setState(() => _isSaving = false);

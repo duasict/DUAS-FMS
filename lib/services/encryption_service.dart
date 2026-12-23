@@ -25,10 +25,22 @@ class EncryptionService {
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  /// Returns the database encryption key, creating and persisting it on first
+  static Future<String>? _key;
+
+  /// Returns the database encryption key.
+  ///
+  /// Every caller shares one lookup. Several databases open at start-up, and on
+  /// a first launch separate lookups could each create a different key.
+  static Future<String> getDatabaseKey() =>
+      _key ??= _loadOrCreateKey().onError((Object error, StackTrace stack) {
+        _key = null;
+        return Future<String>.error(error, stack);
+      });
+
+  /// Reads the database encryption key, creating and persisting it on first
   /// call.  Tries EncryptedSharedPreferences first; if the device's Keystore
   /// rejects it falls back to plain Keystore-backed storage.
-  static Future<String> getDatabaseKey() async {
+  static Future<String> _loadOrCreateKey() async {
     // ── Try primary storage (EncryptedSharedPreferences) ────────────────────
     try {
       final existing = await _primary.read(key: _keyAlias);
@@ -62,6 +74,7 @@ class EncryptionService {
   }
 
   static Future<void> clearKey() async {
+    _key = null;
     try { await _primary.delete(key: _keyAlias); } catch (_) {}
     try { await _fallback.delete(key: _keyAlias); } catch (_) {}
   }

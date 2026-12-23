@@ -1,25 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/module_id.dart';
+import '../../integration/app_modules.dart';
+import '../../integration/module_gate.dart';
+import '../../modules/flight/data/flight_repository.dart';
+import '../../integration/module_routes.dart';
 import '../../models/flight_plan.dart';
 import '../../utils/geo_utils.dart';
 import '../../widgets/mission_document_row.dart';
 import '../../models/mission.dart';
 import '../../models/crew_member.dart';
 import '../../models/user_profile.dart';
-import '../../database/database_helper.dart';
 import '../../providers/app_provider.dart';
 import '../../providers/user_profile_provider.dart';
 import '../../theme/app_theme.dart';
-import '../checklists/inflight_checklist_screen.dart';
-import '../missions/mission_edit_screen.dart';
-import '../checklists/postflight_checklist_screen.dart';
-import '../checklists/preflight_checklist_screen.dart';
-import '../document_submission/document_submission_screen.dart';
-import '../equipment_checklist/equipment_checklist_screen.dart';
-import '../fit_to_fly/fit_to_fly_screen.dart';
-import '../flight_log/flight_log_screen.dart';
-import '../flight_planning/flight_planning_screen.dart';
-import '../hira/hira_screen.dart';
 import '../reports/mission_reports_screen.dart';
 
 class MissionDetailsScreen extends StatefulWidget {
@@ -38,6 +32,12 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
   Map<String, dynamic>? _latestBatteryLog;
   bool _isLoading = true;
 
+  static const _modules = [
+    ModuleId.planning,
+    ModuleId.flight,
+    ModuleId.maintenance,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -45,24 +45,26 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
   }
 
   Future<void> _load() async {
-    final db = DatabaseHelper.instance;
-    final m = await db.getMissionById(widget.missionId);
-    final results = await Future.wait([
-      if (m?.aircraftId != null)
-        db.getLatestBatteryLogByAircraft(m!.aircraftId!)
-      else
-        Future.value(null),
-      db.getFlightPlanByMissionId(widget.missionId),
-      db.getUserProfile(),
-      db.getMissionDocuments(widget.missionId),
-    ]);
+    final app = AppModules.instance;
+    final id = widget.missionId;
+    final m = await availableOr(null, () => app.missions.getMission(id));
+    final aircraftId = m?.aircraftId;
+    final battery = aircraftId == null
+        ? null
+        : await availableOr(
+            null, () => app.maintenance.getLatestBatteryLog(aircraftId));
+    final plan =
+        await availableOr(null, () => app.planning.getFlightPlan(id));
+    final documents = await availableOr(
+        <Map<String, dynamic>>[], () => app.planning.getMissionDocuments(id));
+    final profile = await app.core.getUserProfile();
     if (mounted) {
       setState(() {
         _mission = m;
-        _latestBatteryLog = results[0] as Map<String, dynamic>?;
-        _flightPlan = results[1] as FlightPlan?;
-        _localProfile = results[2] as UserProfile?;
-        _documents = results[3] as List<Map<String, dynamic>>;
+        _latestBatteryLog = battery;
+        _flightPlan = plan;
+        _localProfile = profile;
+        _documents = documents;
         _isLoading = false;
       });
     }
@@ -78,34 +80,35 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
     final id = m.id!;
     final title = m.title;
     final flightCount =
-        await DatabaseHelper.instance.getMissionFlightCount(id);
+        await availableOr(
+            0, () => FlightRepository.instance.getMissionFlightCount(id));
 
     Widget next;
     if (!m.hasDocumentsComplete) {
-      next = DocumentSubmissionScreen(missionId: id, missionTitle: title);
+      next = ModuleRoutes.documents(missionId: id, missionTitle: title);
     } else if (!m.hasFlightPlanComplete) {
-      next = FlightPlanningScreen(missionId: id, missionTitle: title);
+      next = ModuleRoutes.flightPlan(missionId: id, missionTitle: title);
     } else if (!m.hasHiraComplete) {
-      next = HiraScreen(missionId: id, missionTitle: title);
+      next = ModuleRoutes.hira(missionId: id, missionTitle: title);
     } else if (!m.hasEquipmentComplete) {
-      next = EquipmentChecklistScreen(missionId: id, missionTitle: title);
+      next = ModuleRoutes.equipmentChecklist(missionId: id, missionTitle: title);
     } else if (!m.hasFitToFlyComplete) {
-      next = FitToFlyScreen(missionId: id, missionTitle: title);
+      next = ModuleRoutes.fitToFly(missionId: id, missionTitle: title);
     } else if (!m.hasPreflightComplete) {
-      next = PreflightChecklistScreen(
+      next = ModuleRoutes.preflight(
           missionId: id, missionTitle: title, flightNum: flightCount + 1);
     } else if (!m.hasInflightComplete) {
-      next = InflightChecklistScreen(
+      next = ModuleRoutes.inflight(
           missionId: id,
           missionTitle: title,
           flightNum: flightCount > 0 ? flightCount : 1);
     } else if (!m.hasPostflightComplete) {
-      next = PostflightChecklistScreen(
+      next = ModuleRoutes.postflight(
           missionId: id,
           missionTitle: title,
           flightNum: flightCount > 0 ? flightCount : 1);
     } else if (!m.hasFlightlogComplete) {
-      next = FlightLogScreen(missionId: id, missionTitle: title);
+      next = ModuleRoutes.flightLog(missionId: id, missionTitle: title);
     } else {
       return;
     }
@@ -126,13 +129,13 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
   Future<void> _viewReport() async {
     final m = _mission;
     if (m?.id == null) return;
-    final gaps =
-        await DatabaseHelper.instance.getUncheckedChecklistGaps(m!.id!);
+    final gaps = await availableOr(<String, int>{},
+        () => FlightRepository.instance.getUncheckedChecklistGaps(m!.id!));
     if (!mounted) return;
 
     if (gaps.isEmpty) {
       Navigator.push(context,
-          MaterialPageRoute(builder: (_) => MissionReportsScreen(mission: m)));
+          MaterialPageRoute(builder: (_) => MissionReportsScreen(mission: m!)));
       return;
     }
 
@@ -200,7 +203,7 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
                     onPressed: () {
                       Navigator.pop(ctx);
                       _navigateToStep(
-                          _checklistScreen(e.key, m.id!, m.title));
+                          _checklistScreen(e.key, m!.id!, m.title));
                     },
                     child: const Text('Go to →',
                         style: TextStyle(
@@ -236,17 +239,17 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
   Widget _checklistScreen(String type, int id, String title) {
     switch (type) {
       case 'equipment':
-        return EquipmentChecklistScreen(missionId: id, missionTitle: title);
+        return ModuleRoutes.equipmentChecklist(missionId: id, missionTitle: title);
       case 'fittofly':
-        return FitToFlyScreen(missionId: id, missionTitle: title);
+        return ModuleRoutes.fitToFly(missionId: id, missionTitle: title);
       case 'preflight':
-        return PreflightChecklistScreen(missionId: id, missionTitle: title);
+        return ModuleRoutes.preflight(missionId: id, missionTitle: title);
       case 'inflight':
-        return InflightChecklistScreen(missionId: id, missionTitle: title);
+        return ModuleRoutes.inflight(missionId: id, missionTitle: title);
       case 'postflight':
-        return PostflightChecklistScreen(missionId: id, missionTitle: title);
+        return ModuleRoutes.postflight(missionId: id, missionTitle: title);
       default:
-        return PreflightChecklistScreen(missionId: id, missionTitle: title);
+        return ModuleRoutes.preflight(missionId: id, missionTitle: title);
     }
   }
 
@@ -315,7 +318,25 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
       );
     }
 
-    final m = _mission!;
+    final mission = _mission;
+    if (mission == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          children: [
+            ModuleStatusBanner(modules: _modules, onRecovered: _load),
+            const SizedBox(height: 32),
+            Text(
+              'This mission is off the radar!',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: context.colors.textSecondary),
+            ),
+          ],
+        ),
+      );
+    }
+    final m = mission;
 
     final isCrp = context.watch<UserProfileProvider>().profile.role == 'crp';
     final canCancel = isCrp && !m.isCompleted && !m.isCancelled;
@@ -348,7 +369,7 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => MissionEditScreen(mission: m)),
+                    builder: (_) => ModuleRoutes.editMission(mission: m)),
               ).then((changed) { if (changed == true) _load(); }),
             ),
           Container(
@@ -395,6 +416,7 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         children: [
+          ModuleStatusBanner(modules: _modules, onRecovered: _load),
           const SizedBox(height: 14),
 
           // CRP concurrence banner
@@ -404,7 +426,8 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
             _CrpAdvisoryCard(notes: m.crpAdvisoryNotes),
 
           // Pre-flight battery health alert
-          if (m.aircraftId != null)
+          if (m.aircraftId != null &&
+              !AppModules.instance.maintenance.db.isUnavailable)
             _BatteryAlertCard(batteryLog: _latestBatteryLog),
 
           _headerCard(m),
@@ -467,7 +490,7 @@ class _MissionDetailsScreenState extends State<MissionDetailsScreen> {
           if (_documents.isNotEmpty)
             _DocumentsCard(
               documents: _documents,
-              onEdit: () => _navigateToStep(DocumentSubmissionScreen(
+              onEdit: () => _navigateToStep(ModuleRoutes.documents(
                   missionId: m.id!, missionTitle: m.title)),
             ),
 
@@ -656,14 +679,14 @@ class _ChecklistProgressRow extends StatelessWidget {
           label: 'Docs',
           done: m.hasDocumentsComplete,
           onTap: () => onStepTap(
-              DocumentSubmissionScreen(missionId: id, missionTitle: title)),
+              ModuleRoutes.documents(missionId: id, missionTitle: title)),
         ),
         _ProgressArrow(),
         _ProgressStep(
           label: 'Flight Plan',
           done: m.hasFlightPlanComplete,
           onTap: m.hasFlightPlanComplete && !locked
-              ? () => onStepTap(FlightPlanningScreen(
+              ? () => onStepTap(ModuleRoutes.flightPlan(
                   missionId: id, missionTitle: title))
               : null,
         ),
@@ -672,7 +695,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           label: 'HIRA',
           done: m.hasHiraComplete,
           onTap: m.hasHiraComplete && !locked
-              ? () => onStepTap(HiraScreen(missionId: id, missionTitle: title))
+              ? () => onStepTap(ModuleRoutes.hira(missionId: id, missionTitle: title))
               : null,
         ),
         _ProgressArrow(),
@@ -680,7 +703,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           label: 'Equipment',
           done: m.hasEquipmentComplete,
           onTap: m.hasEquipmentComplete && !locked
-              ? () => onStepTap(EquipmentChecklistScreen(
+              ? () => onStepTap(ModuleRoutes.equipmentChecklist(
                   missionId: id, missionTitle: title))
               : null,
         ),
@@ -690,7 +713,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           done: m.hasFitToFlyComplete,
           onTap: m.hasFitToFlyComplete && !locked
               ? () => onStepTap(
-                  FitToFlyScreen(missionId: id, missionTitle: title))
+                  ModuleRoutes.fitToFly(missionId: id, missionTitle: title))
               : null,
         ),
       ]),
@@ -702,7 +725,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           label: 'Pre-flight',
           done: m.hasPreflightComplete,
           onTap: m.hasPreflightComplete && !locked
-              ? () => onStepTap(PreflightChecklistScreen(
+              ? () => onStepTap(ModuleRoutes.preflight(
                   missionId: id, missionTitle: title))
               : null,
         ),
@@ -711,7 +734,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           label: 'In-flight',
           done: m.hasInflightComplete,
           onTap: m.hasInflightComplete && !locked
-              ? () => onStepTap(InflightChecklistScreen(
+              ? () => onStepTap(ModuleRoutes.inflight(
                   missionId: id, missionTitle: title))
               : null,
         ),
@@ -720,7 +743,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           label: 'Post-flight',
           done: m.hasPostflightComplete,
           onTap: m.hasPostflightComplete
-              ? () => onStepTap(PostflightChecklistScreen(
+              ? () => onStepTap(ModuleRoutes.postflight(
                   missionId: id, missionTitle: title))
               : null,
         ),
@@ -730,7 +753,7 @@ class _ChecklistProgressRow extends StatelessWidget {
           done: m.hasFlightlogComplete,
           onTap: m.hasFlightlogComplete
               ? () => onStepTap(
-                  FlightLogScreen(missionId: id, missionTitle: title))
+                  ModuleRoutes.flightLog(missionId: id, missionTitle: title))
               : null,
         ),
       ]),

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import '../database/database_helper.dart';
+import '../core/data/core_repository.dart';
 import '../models/user_profile.dart';
 import '../services/notification_service.dart';
 
@@ -15,12 +15,12 @@ class UserProfileProvider extends ChangeNotifier {
   UserProfile get profile => _profile;
 
   Future<void> load() async {
-    final saved = await DatabaseHelper.instance.getUserProfile();
+    final saved = await CoreRepository.instance.getUserProfile();
     if (saved != null) {
       // Auto-demote expired PIC to 'tech' — license must be re-verified
       if (saved.role == 'pic' && saved.isLicenseExpired) {
         final demoted = saved.copyWith(role: 'tech');
-        await DatabaseHelper.instance.saveUserProfile(demoted);
+        await CoreRepository.instance.saveUserProfile(demoted);
         _profile = demoted;
       } else {
         _profile = saved;
@@ -38,7 +38,7 @@ class UserProfileProvider extends ChangeNotifier {
   }
 
   Future<void> update(UserProfile p) async {
-    await DatabaseHelper.instance.saveUserProfile(p);
+    await CoreRepository.instance.saveUserProfile(p);
     _profile = p;
     notifyListeners();
   }
