@@ -26,11 +26,11 @@
 ## Tasks
 - [x] **1. Stop deleting the database.** `DatabaseHelper._initDb` keeps the file and throws. Test: an unreadable file survives an open attempt.
 - [x] **2. Core.** `ModuleDatabase` (open, `status`, `retry()`, `startFresh()`), `LegacyDatabase` (old file, v1 to v17 upgrades), `CoreRepository` (profile, alerts, profile mirror). Tests: import with counts, interrupted import, start fresh keeps the file, id seeding, profile mirror.
-- [ ] **3. Maintenance repository.** Tests: stock codes, cycle counts, unsynced rows.
-- [ ] **4. Flight repository.** Tests: copies, progress columns, equipment join against the copy.
-- [ ] **5. Planning repository.** Tests: paging, crew filter, mission numbering, plan columns.
-- [ ] **6. Integration.** `MissionStore`, `FleetStore`, `ModuleRegistry`. Tests: one per Review Focus line, plus each module down in turn.
-- [ ] **7. Sync per module.** Tests with a fake cloud: one module failing leaves the others synced; aircraft and mission links are sent.
-- [ ] **8. Switch the app over.** Providers, screens, `ModuleGate`, start-up. Remove `DatabaseHelper`. Widget test for the gate.
-- [ ] **9. Move screens into modules** and add the import-boundary test.
-- [ ] **10. README and full verification.**
+- [x] **3. Maintenance repository.** Tests: stock codes, cycle counts, unsynced rows.
+- [x] **4. Flight repository.** Tests: copies, progress columns, equipment join against the copy.
+- [x] **5. Planning repository.** Tests: paging, crew filter, mission numbering, plan columns.
+- [x] **6. Integration.** `MissionStore`, `FleetStore`, `ModuleRegistry`. Tests: one per Review Focus line, plus each module down in turn.
+- [x] **7. Sync per module.** Tests with a fake cloud: one module failing leaves the others synced; aircraft and mission links are sent.
+- [x] **8. Switch the app over.** Providers, screens, `ModuleGate`, start-up. Remove `DatabaseHelper`. Widget test for the gate.
+- [x] **9. Move screens into modules** and add the import-boundary test.
+- [x] **10. README and full verification.**
