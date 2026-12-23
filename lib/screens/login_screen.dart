@@ -167,17 +167,12 @@ class _LoginScreenState extends State<LoginScreen> {
         final pendingCode  = prefs.getString('pending_org_code') ?? '';
         if (pendingName.isNotEmpty && pendingCode.isNotEmpty) {
           try {
-            final newOrgId = await SupabaseService.createOrganization({
-              'name': pendingName,
-              'code': pendingCode,
-            });
+            final newOrgId = await SupabaseService.createOrganization(
+              name: pendingName,
+              code: pendingCode,
+            );
             final withOrg = updated.copyWith(organizationId: newOrgId, role: 'crp');
             await CoreRepository.instance.saveUserProfile(withOrg);
-            await SupabaseService.upsertProfile({
-              'id': userId,
-              'organization_id': newOrgId,
-              'role': 'crp',
-            });
             await prefs.remove('pending_org_name');
             await prefs.remove('pending_org_code');
           } catch (_) {

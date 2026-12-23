@@ -44,16 +44,14 @@ class SupabaseService {
   static Future<void> upsertProfile(Map<String, dynamic> data) =>
       client.from('profiles').upsert(data);
 
-  /// Creates a new organization row and returns its Supabase UUID.
-  /// Requires an authenticated session (RLS INSERT policy enforces this).
-  static Future<String> createOrganization(Map<String, dynamic> data) async {
-    final result = await client
-        .from('organizations')
-        .insert(data)
-        .select('id')
-        .single();
-    return result['id'] as String;
-  }
+  /// Creates an organization with the signed-in user as its CRP and returns its
+  /// Supabase UUID.
+  static Future<String> createOrganization({
+    required String name,
+    required String code,
+  }) =>
+      client.rpc<String>('create_organization',
+          params: {'org_name': name, 'org_code': code});
 
   // ── Org Members (Change 5) ────────────────────────────────────────────────
 
@@ -68,15 +66,15 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(rows);
   }
 
-  /// Updates the [role] field of a member in the remote profiles table.
-  static Future<void> updateMemberRole(
-          String userId, String role) =>
-      client.from('profiles').update({'role': role}).eq('id', userId);
+  /// Changes a member's role. The server allows this to a CRP of the same
+  /// organization only.
+  static Future<void> updateMemberRole(String userId, String role) =>
+      client.rpc<void>('set_member_role',
+          params: {'member_id': userId, 'new_role': role});
 
-  /// Removes a member from the org by clearing their organization_id.
-  static Future<void> removeOrgMember(String userId) => client
-      .from('profiles')
-      .update({'organization_id': ''}).eq('id', userId);
+  /// Removes a member from the organization, under the same rule.
+  static Future<void> removeOrgMember(String userId) =>
+      client.rpc<void>('remove_member', params: {'member_id': userId});
 
   // ── Concurrence Polling (Change 5) ───────────────────────────────────────
 
