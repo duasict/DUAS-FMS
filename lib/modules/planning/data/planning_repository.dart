@@ -72,6 +72,16 @@ class PlanningRepository {
     await onMissionChanged?.call(mission.id!);
   }
 
+  /// Records the CRP's decision and nothing else.
+  Future<void> setConcurrence(int missionId, String status) async {
+    await (await db.database).update(
+        'missions',
+        {'crp_concurrence_status': status, 'is_synced': 0, 'copy_pending': 1},
+        where: 'id = ?',
+        whereArgs: [missionId]);
+    await onMissionChanged?.call(missionId);
+  }
+
   Future<String> nextMissionId() async {
     final org = await OrgSettingsService.load();
     return nextMissionIdFor(org.missionPrefix, DateTime.now().year);

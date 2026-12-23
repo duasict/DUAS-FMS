@@ -290,11 +290,9 @@ class FlightRepository {
       (await db.database).update('incident_reports', {'is_synced': 1},
           where: 'id = ?', whereArgs: [id]);
 
-  Future<void> markMissionSynced(int missionId) async {
-    await missions.markSynced(missionId);
-    await (await db.database).update('flight_logs', {'is_synced': 1},
-        where: 'mission_id = ?', whereArgs: [missionId]);
-  }
+  /// Gives up on uploading incidents. They stay on this device.
+  Future<void> skipUnsyncedIncidents() async => (await db.database)
+      .update('incident_reports', {'is_synced': 1}, where: 'is_synced = 0');
 
   static final _schema = [
     ...MissionTable.schema,

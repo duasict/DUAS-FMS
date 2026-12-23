@@ -185,13 +185,26 @@ class MissionTable {
 
   // ── Cloud sync ────────────────────────────────────────────────────────────
 
-  Future<List<Mission>> unsynced() async => _withCrew(
-      await (await _db.database).query('missions',
-          where: 'is_synced = 0', orderBy: 'created_at ASC'));
+  /// `is_synced` is 0 when a mission has changes, [_uploading] while they are
+  /// being sent, and 1 once they arrived. A change made during an upload sets
+  /// it back to 0, so that change is sent the next time.
+  static const _uploading = 2;
 
-  Future<void> markSynced(int id) async => (await _db.database).update(
-      'missions', {'is_synced': 1},
+  Future<List<int>> unsyncedIds() async => [
+        for (final r in await (await _db.database).query('missions',
+            columns: ['id'],
+            where: 'is_synced != 1',
+            orderBy: 'created_at ASC'))
+          r['id'] as int,
+      ];
+
+  Future<void> beginUpload(int id) async => (await _db.database).update(
+      'missions', {'is_synced': _uploading},
       where: 'id = ?', whereArgs: [id]);
+
+  Future<void> finishUpload(int id) async => (await _db.database).update(
+      'missions', {'is_synced': 1},
+      where: 'id = ? AND is_synced = ?', whereArgs: [id, _uploading]);
 
   static const schema = [
     '''
