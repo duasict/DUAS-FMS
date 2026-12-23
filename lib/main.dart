@@ -80,8 +80,8 @@ class _ErrorApp extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'The app could not initialise its secure database on this device.\n\n'
-                  'Try clearing app data (Settings → Apps → FMS → Clear Data) and '
-                  'reopening the app.',
+                  'Your records are still on this device. Restart the phone and '
+                  'open the app again, and do not clear the app data.',
                   style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14, height: 1.6),
                   textAlign: TextAlign.center,
                 ),

@@ -68,3 +68,6 @@ storage, so a damaged core database does not lock anyone out.
   fails, every module is unavailable.
 - Flight checklists and logs that were never synced exist only in the Flight
   database and its set-aside file.
+- On Android the SQLCipher plugin erases a file it finds corrupt while it is open
+  for writing. Every file is therefore checked read-only at start-up, but damage
+  that appears while the app is running is outside our control.
