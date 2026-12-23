@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../models/equipment_item.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
@@ -34,7 +34,7 @@ class _EquipmentLockerScreenState extends State<EquipmentLockerScreen> {
   }
 
   Future<void> _load() async {
-    final rows = await DatabaseHelper.instance.getEquipment();
+    final rows = await MaintenanceRepository.instance.getEquipment();
     if (mounted) {
       setState(() {
         _items = rows.map(EquipmentItem.fromMap).toList();

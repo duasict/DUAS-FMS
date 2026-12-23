@@ -1,7 +1,8 @@
 ﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../../database/database_helper.dart';
+import '../../integration/module_routes.dart';
+import '../../modules/planning/data/planning_repository.dart';
 import '../../models/flight_plan.dart';
 import '../../models/hira_row.dart';
 import '../../models/mission.dart';
@@ -11,7 +12,6 @@ import '../../services/supabase_service.dart';
 import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
-import '../equipment_checklist/equipment_checklist_screen.dart';
 import '../shared/mission_flow_widgets.dart';
 
 class MissionApprovalScreen extends StatefulWidget {
@@ -93,7 +93,8 @@ class _MissionApprovalScreenState extends State<MissionApprovalScreen> {
         remoteStatus != m.crpConcurrenceStatus) {
       // Persist the new status locally
       m.crpConcurrenceStatus = remoteStatus;
-      await DatabaseHelper.instance.updateMission(m);
+      await PlanningRepository.instance
+          .setConcurrence(widget.missionId, m.crpConcurrenceStatus);
       if (!mounted) return;
       setState(() => _mission = m);
       _stopSupabasePollTimer();
@@ -120,7 +121,7 @@ class _MissionApprovalScreenState extends State<MissionApprovalScreen> {
     // Poll every 3 s so the banner updates when CRP approves/rejects remotely
     _p2pPollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
       final updated =
-          await DatabaseHelper.instance.getMissionById(widget.missionId);
+          await PlanningRepository.instance.getMission(widget.missionId);
       if (!mounted) return;
       final statusChanged =
           updated?.crpConcurrenceStatus != _mission?.crpConcurrenceStatus;
@@ -146,11 +147,9 @@ class _MissionApprovalScreenState extends State<MissionApprovalScreen> {
   }
 
   Future<void> _load() async {
-    final m = await DatabaseHelper.instance.getMissionById(widget.missionId);
-    final fp = await DatabaseHelper.instance
-        .getFlightPlanByMissionId(widget.missionId);
-    final hr = await DatabaseHelper.instance
-        .getHiraRowsByMissionId(widget.missionId);
+    final m = await PlanningRepository.instance.getMission(widget.missionId);
+    final fp = await PlanningRepository.instance.getFlightPlan(widget.missionId);
+    final hr = await PlanningRepository.instance.getHiraRows(widget.missionId);
     if (mounted) {
       setState(() {
         _mission = m;
@@ -169,13 +168,14 @@ class _MissionApprovalScreenState extends State<MissionApprovalScreen> {
     final m = _mission;
     if (m != null) {
       m.crpConcurrenceStatus = 'approved';
-      await DatabaseHelper.instance.updateMission(m);
+      await PlanningRepository.instance
+          .setConcurrence(widget.missionId, m.crpConcurrenceStatus);
     }
 
     if (!mounted) return;
     setState(() => _isSaving = false);
     navigator.push(MaterialPageRoute(
-      builder: (_) => EquipmentChecklistScreen(
+      builder: (_) => ModuleRoutes.equipmentChecklist(
         missionId: widget.missionId,
         missionTitle: m?.title ?? '',
       ),

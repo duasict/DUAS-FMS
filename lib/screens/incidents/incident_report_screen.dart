@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../core/data/core_repository.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
@@ -99,11 +100,11 @@ class _IncidentReportScreenState extends State<IncidentReportScreen> {
       return;
     }
 
-    final profile = await DatabaseHelper.instance.getUserProfile();
+    final profile = await CoreRepository.instance.getUserProfile();
     final orgId = profile?.organizationId ?? '';
     if (!mounted) return;
     setState(() => _isSaving = true);
-    await DatabaseHelper.instance.insertIncidentReport({
+    await FlightRepository.instance.insertIncidentReport({
       'incident_date': _formatDate(_incidentDate),
       'incident_time': _incidentTime != null ? _formatTime(_incidentTime) : null,
       'location': _locationCtrl.text.trim(),
@@ -140,7 +141,7 @@ class _IncidentReportScreenState extends State<IncidentReportScreen> {
         duration: const Duration(seconds: 3),
       ),
     );
-    if (online) SyncService.syncToCloud().catchError((_) => false);
+    if (online) SyncService.syncToCloud();
   }
 
   @override

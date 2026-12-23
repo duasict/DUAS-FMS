@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'database/database_helper.dart';
+import 'integration/app_modules.dart';
+import 'integration/demo_data.dart';
 import 'providers/app_provider.dart';
 import 'providers/org_settings_provider.dart';
 import 'providers/theme_provider.dart';
@@ -24,8 +26,8 @@ Future<void> _boot() async {
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
   };
-
-  String? startupError;
+  // A widget that fails to build takes up its own space only.
+  if (!kDebugMode) ErrorWidget.builder = (_) => const _BrokenWidget();
 
   try {
     await SupabaseService.initialize();
@@ -39,75 +41,13 @@ Future<void> _boot() async {
     debugPrint('[main] Notification init failed: $e');
   }
 
-  try {
-    await DatabaseHelper.instance.database;
-  } catch (e) {
-    startupError = e.toString();
-    debugPrint('[main] Database init failed: $e');
-  }
+  // Never throws: a module that fails is marked unavailable and the rest of
+  // the app starts without it.
+  final modules = AppModules()..install();
+  await modules.open();
+  if (kDebugMode) await DemoData(modules).seedIfEmpty();
 
-  runApp(startupError != null ? _ErrorApp(startupError) : const _FmsApp());
-}
-
-/// Shown only when the database cannot be initialised (e.g. Keystore failure).
-class _ErrorApp extends StatelessWidget {
-  final String message;
-  const _ErrorApp(this.message);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: const Color(0xFF0B0F1A),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 56),
-                const SizedBox(height: 24),
-                const Text(
-                  'Unable to start FMS',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'The app could not initialise its secure database on this device.\n\n'
-                  'Your records are still on this device. Restart the phone and '
-                  'open the app again, and do not clear the app data.',
-                  style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14, height: 1.6),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1F2937),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    message,
-                    style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontSize: 11,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  runApp(const _FmsApp());
 }
 
 class _FmsApp extends StatelessWidget {
@@ -143,4 +83,21 @@ class FmsApp extends StatelessWidget {
       home: const SplashScreen(),
     );
   }
+}
+
+class _BrokenWidget extends StatelessWidget {
+  const _BrokenWidget();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'This part hit some turbulence! Go back and open it again.',
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(color: Color(0xFF888888), fontSize: 14),
+          ),
+        ),
+      );
 }

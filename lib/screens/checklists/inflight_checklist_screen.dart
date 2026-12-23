@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../models/mission_flight.dart';
 import '../../providers/app_provider.dart';
 import '../../utils/app_constants.dart';
@@ -54,10 +54,10 @@ class InflightChecklistScreen extends StatelessWidget {
       submitLabel: 'Submit & Confirm Landing',
       onSubmitComplete: (ctx, id, title) async {
         final provider = ctx.read<AppProvider>();
-        final mission = await DatabaseHelper.instance.getMissionById(id);
+        final mission = await FlightRepository.instance.getMission(id);
         if (mission != null) {
           mission.hasInflightComplete = true;
-          await provider.updateMission(mission);
+          await provider.saveProgress(mission);
         }
         if (!ctx.mounted) return;
 
@@ -73,15 +73,15 @@ class InflightChecklistScreen extends StatelessWidget {
         final gps = await captureGps();
 
         final existing =
-            await DatabaseHelper.instance.getMissionFlightByNum(id, flightNum);
+            await FlightRepository.instance.getMissionFlightByNum(id, flightNum);
         if (existing != null) {
           existing.landingTime = landingTime ?? '';
           existing.landingLat = gps.lat;
           existing.landingLon = gps.lon;
-          await DatabaseHelper.instance.updateMissionFlight(existing);
+          await FlightRepository.instance.updateMissionFlight(existing);
         } else {
           // Edge case: no takeoff row yet — create one with landing data only.
-          await DatabaseHelper.instance.insertMissionFlight(MissionFlight(
+          await FlightRepository.instance.insertMissionFlight(MissionFlight(
             missionId: id,
             flightNum: flightNum,
             landingTime: landingTime ?? '',

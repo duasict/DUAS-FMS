@@ -79,8 +79,10 @@ void main() {
 
     test('editing a synced mission queues it for upload again', () async {
       final id = await app.planning.createMission(mission(), []);
-      await app.planning.missions.markSynced(id);
-      await app.flight.markMissionSynced(id);
+      for (final table in [app.planning.missions, app.flight.missions]) {
+        await table.beginUpload(id);
+        await table.finishUpload(id);
+      }
       expect(await app.missions.unsyncedCount(), 0);
 
       await app.planning

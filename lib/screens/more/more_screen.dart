@@ -1,18 +1,14 @@
 ﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../integration/module_routes.dart';
 import '../../models/user_profile.dart';
 import '../../providers/user_profile_provider.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
-import '../aircraft/aircraft_screen.dart';
-import '../battery/battery_history_screen.dart';
-import '../equipment_locker/equipment_locker_screen.dart';
-import '../incidents/incident_history_screen.dart';
 import '../license/license_verification_screen.dart';
 import '../login_screen.dart';
-import '../maintenance/maintenance_history_screen.dart';
 import '../reports/fleet_summary_screen.dart';
 import 'about_screen.dart';
 import 'crew_management_screen.dart';
@@ -143,7 +139,7 @@ class MoreScreen extends StatelessWidget {
             subtitle: 'Manage and register aircraft',
             iconColor: const Color(0xFF80D8FF),
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const AircraftScreen())),
+                MaterialPageRoute(builder: (_) => ModuleRoutes.aircraft())),
           ),
           _NavTile(
             icon: Icons.settings_outlined,
@@ -179,7 +175,7 @@ class MoreScreen extends StatelessWidget {
             subtitle: 'View history and log airframe maintenance',
             iconColor: const Color(0xFFFF9E50),
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const MaintenanceHistoryScreen())),
+                MaterialPageRoute(builder: (_) => ModuleRoutes.maintenanceLogs())),
           ),
           _NavTile(
             icon: Icons.battery_charging_full,
@@ -187,7 +183,7 @@ class MoreScreen extends StatelessWidget {
             subtitle: 'View history and track battery cycles',
             iconColor: AppColors.success,
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const BatteryHistoryScreen())),
+                MaterialPageRoute(builder: (_) => ModuleRoutes.batteryLogs())),
           ),
           _NavTile(
             icon: Icons.inventory_2_outlined,
@@ -195,7 +191,7 @@ class MoreScreen extends StatelessWidget {
             subtitle: 'Manage flight equipment inventory',
             iconColor: const Color(0xFF80D8FF),
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const EquipmentLockerScreen())),
+                MaterialPageRoute(builder: (_) => ModuleRoutes.equipmentLocker())),
           ),
           _NavTile(
             icon: Icons.warning_amber_outlined,
@@ -203,7 +199,7 @@ class MoreScreen extends StatelessWidget {
             subtitle: 'View history and file CAAP reports',
             iconColor: AppColors.warning,
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const IncidentHistoryScreen())),
+                MaterialPageRoute(builder: (_) => ModuleRoutes.incidents())),
           ),
           if (profile.role == 'crp')
             _NavTile(

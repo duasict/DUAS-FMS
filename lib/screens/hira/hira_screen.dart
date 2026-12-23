@@ -1,13 +1,13 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../integration/module_routes.dart';
+import '../../modules/planning/data/planning_repository.dart';
 import '../../models/hira_row.dart';
 import '../../providers/app_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
 import '../checklists/checklist_widgets.dart';
-import '../equipment_checklist/equipment_checklist_screen.dart';
 import '../mission_approval/mission_approval_screen.dart';
 import '../shared/mission_flow_widgets.dart';
 
@@ -60,8 +60,7 @@ class _HiraScreenState extends State<HiraScreen> {
   }
 
   Future<void> _load() async {
-    final saved = await DatabaseHelper.instance
-        .getHiraRowsByMissionId(widget.missionId);
+    final saved = await PlanningRepository.instance.getHiraRows(widget.missionId);
     if (saved.isEmpty) {
       _rows.add(_RowEntry());
     } else {
@@ -124,10 +123,10 @@ class _HiraScreenState extends State<HiraScreen> {
             ))
         .toList();
 
-    await DatabaseHelper.instance.saveHiraRows(widget.missionId, hiraRows);
+    await PlanningRepository.instance.saveHiraRows(widget.missionId, hiraRows);
 
     final mission =
-        await DatabaseHelper.instance.getMissionById(widget.missionId);
+        await PlanningRepository.instance.getMission(widget.missionId);
     if (mission != null) {
       mission.hasHiraComplete = true;
       mission.crpConcurrenceRequired = _hasHighRisk;
@@ -150,7 +149,7 @@ class _HiraScreenState extends State<HiraScreen> {
       ));
     } else {
       navigator.push(MaterialPageRoute(
-        builder: (_) => EquipmentChecklistScreen(
+        builder: (_) => ModuleRoutes.equipmentChecklist(
           missionId: widget.missionId,
           missionTitle: widget.missionTitle,
         ),

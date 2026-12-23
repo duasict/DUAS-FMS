@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../providers/app_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_constants.dart';
@@ -55,10 +55,10 @@ class PostflightChecklistScreen extends StatelessWidget {
       submitLabel: 'Submit Post-flight',
       onSubmitComplete: (ctx, id, title) async {
         final provider = ctx.read<AppProvider>();
-        final mission = await DatabaseHelper.instance.getMissionById(id);
+        final mission = await FlightRepository.instance.getMission(id);
         if (mission != null) {
           mission.hasPostflightComplete = true;
-          await provider.updateMission(mission);
+          await provider.saveProgress(mission);
         }
         if (!ctx.mounted) return;
 

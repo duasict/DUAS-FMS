@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../services/org_settings_service.dart';
 import '../../services/pdf_generator_service.dart';
 import '../../theme/app_theme.dart';
@@ -25,7 +25,7 @@ class _BatteryHistoryScreenState extends State<BatteryHistoryScreen> {
   }
 
   Future<void> _load() async {
-    final logs = await DatabaseHelper.instance.getBatteryLogs();
+    final logs = await MaintenanceRepository.instance.getBatteryLogs();
     if (mounted) {
       setState(() {
         _logs = logs;

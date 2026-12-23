@@ -4,7 +4,10 @@ import 'dart:math';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 import 'package:shelf_router/shelf_router.dart';
-import '../database/database_helper.dart';
+import '../core/data/core_repository.dart';
+import '../core/module_id.dart';
+import '../models/alert_model.dart';
+import '../modules/planning/data/planning_repository.dart';
 import 'notification_service.dart';
 import 'org_settings_service.dart';
 
@@ -88,9 +91,9 @@ class P2pConcurrenceService {
   /// Intended for CRP-side tooling / offline sync over the LAN.
   static Future<Response> _handleGetMissions(Request req) async {
     try {
-      final db      = DatabaseHelper.instance;
-      final profile = await db.getUserProfile();
-      final missions = await db.getMissionsForUser(
+      final profile = await CoreRepository.instance.getUserProfile();
+      final missions =
+          await PlanningRepository.instance.missions.getMissionsForUser(
         profile?.name ?? '',
         profile?.role == 'crp',
         userId: profile?.supabaseId ?? '',
@@ -125,10 +128,10 @@ class P2pConcurrenceService {
   }
 
   static Future<Response> _handleGet(Request req) async {
-    final mission = await DatabaseHelper.instance.getMissionById(_missionId);
+    final mission = await PlanningRepository.instance.getMission(_missionId);
     if (mission == null) return Response.notFound('Mission not found');
     final hira =
-        await DatabaseHelper.instance.getHiraRowsByMissionId(_missionId);
+        await PlanningRepository.instance.getHiraRows(_missionId);
     final hiraHtml = hira
         .map((r) =>
             '<tr><td>${r.hazard}</td><td>${r.likelihood}</td><td>${r.impact}</td>'
@@ -200,28 +203,21 @@ class P2pConcurrenceService {
   }
 
   static Future<void> _writeConcurrence(String status) async {
-    final db = await DatabaseHelper.instance.database;
+    await PlanningRepository.instance.setConcurrence(_missionId, status);
 
-    // Persist the decision on the mission record so the banner updates
-    await db.update(
-      'missions',
-      {'crp_concurrence_status': status},
-      where: 'id = ?',
-      whereArgs: [_missionId],
+    // The decision counts even if the alert about it cannot be stored.
+    await availableOr(
+      0,
+      () => CoreRepository.instance.insertAlert(AlertModel(
+        type: 'concurrence',
+        title: 'CRP Concurrence — ${status.toUpperCase()}',
+        message: 'Mission $_missionRef has been $status by CRP via P2P.',
+        status: status,
+        missionId: _missionId,
+        missionTitle: _missionTitle,
+        createdAt: DateTime.now().toIso8601String(),
+      )),
     );
-
-    // Insert alert so the crew is notified
-    await db.insert('alerts', {
-      'type': 'concurrence',
-      'title': 'CRP Concurrence — ${status.toUpperCase()}',
-      'message': 'Mission $_missionRef has been $status by CRP via P2P.',
-      'status': status,
-      'mission_id': _missionId,
-      'mission_title': _missionTitle,
-      'is_read': 0,
-      'created_at': DateTime.now().toIso8601String(),
-      'is_synced': 0,
-    });
     await NotificationService.showConcurrenceResult(_missionRef, status);
   }
 

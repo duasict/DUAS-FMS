@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../models/checklist_item.dart';
-import '../../database/database_helper.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/checklist_tile.dart';
 import 'checklist_widgets.dart';
@@ -63,7 +63,7 @@ class _BaseChecklistScreenState extends State<BaseChecklistScreen> {
   }
 
   Future<void> _loadExisting() async {
-    final db = DatabaseHelper.instance;
+    final db = FlightRepository.instance;
     final saved = await db.getChecklistItems(widget.missionId, widget.checklistType);
     if (saved.isNotEmpty) {
       for (var i = 0; i < saved.length && i < _items.length; i++) {
@@ -96,7 +96,7 @@ class _BaseChecklistScreenState extends State<BaseChecklistScreen> {
       final now = DateTime.now();
       final timeCompleted =
           '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-      await DatabaseHelper.instance.saveChecklistTimestamp(
+      await FlightRepository.instance.saveChecklistTimestamp(
         widget.missionId, widget.checklistType,
         timeStarted: _timeStarted,
         timeCompleted: timeCompleted,
@@ -115,7 +115,7 @@ class _BaseChecklistScreenState extends State<BaseChecklistScreen> {
       );
     }).toList();
 
-    await DatabaseHelper.instance.saveChecklistItems(dbItems);
+    await FlightRepository.instance.saveChecklistItems(dbItems);
 
     if (!mounted) return;
     setState(() => _isSaving = false);

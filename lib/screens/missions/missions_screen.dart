@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../integration/module_routes.dart';
 import '../../models/mission.dart';
 import '../../providers/app_provider.dart';
 import '../../providers/user_profile_provider.dart';
@@ -8,7 +9,6 @@ import '../../widgets/app_bar_title.dart';
 import '../../widgets/mission_card.dart';
 import '../../widgets/skeleton_loader.dart';
 import '../mission_details/mission_details_screen.dart';
-import 'mission_create_screen.dart';
 
 class MissionsScreen extends StatefulWidget {
   const MissionsScreen({super.key});
@@ -201,7 +201,7 @@ class _MissionsScreenState extends State<MissionsScreen>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => const MissionCreateScreen()),
+                      builder: (_) => ModuleRoutes.createMission()),
                 ).then((_) => provider.refreshMissions());
               },
               icon: const Icon(Icons.add, size: 20),

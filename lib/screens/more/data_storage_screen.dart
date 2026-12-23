@@ -1,6 +1,7 @@
 ﻿import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../core/module_id.dart';
+import '../../integration/app_modules.dart';
 import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
@@ -41,14 +42,17 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
 
   Future<void> _sync() async {
     setState(() => _isSyncing = true);
-    final ok = await SyncService.syncToCloud();
+    final result = await SyncService.syncToCloud();
     await _refresh();
     if (mounted) {
       setState(() {
         _isSyncing   = false;
-        _lastSyncMsg = ok
+        _lastSyncMsg = result.isComplete
             ? 'Synced successfully — ${_now()}'
-            : 'Sync failed — check connection and credentials';
+            : result.started
+                ? 'Some records still have to sync: '
+                    '${result.incomplete.map((m) => m.label).join(', ')}'
+                : 'Sync failed — check connection and credentials';
       });
     }
   }
@@ -81,7 +85,9 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
       ),
     );
     if (confirmed != true) return;
-    await DatabaseHelper.instance.markAllSynced(); // marks unsynced as synced (no hard delete)
+    final app = AppModules.instance;
+    await availableOr(null, app.maintenance.skipUnsyncedLogs);
+    await availableOr(null, app.flight.skipUnsyncedIncidents);
     await _refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../database/database_helper.dart';
+import '../../core/data/core_repository.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../models/aircraft.dart';
 import '../../models/equipment_item.dart';
 import '../../services/org_settings_service.dart';
@@ -48,7 +49,7 @@ class _BatteryLogScreenState extends State<BatteryLogScreen> {
   }
 
   Future<void> _loadAircraft() async {
-    final db = DatabaseHelper.instance;
+    final db = MaintenanceRepository.instance;
     final results = await Future.wait([
       db.getAircraft(),
       db.getEquipmentByType('battery'),
@@ -111,7 +112,7 @@ class _BatteryLogScreenState extends State<BatteryLogScreen> {
       if (mounted) setState(() => _cyclePreview = null);
       return;
     }
-    final count = await DatabaseHelper.instance.getBatteryLogCycleCount(trimmed);
+    final count = await MaintenanceRepository.instance.getBatteryLogCycleCount(trimmed);
     // Guard: discard result if the field changed while we were awaiting
     if (!mounted || _batteryIdCtrl.text.trim() != trimmed) return;
     setState(() => _cyclePreview = count + 1);
@@ -157,11 +158,11 @@ class _BatteryLogScreenState extends State<BatteryLogScreen> {
     final voltageBefore = cellVoltages.fold(0.0, (sum, v) => sum + v);
     setState(() => _isSaving = true);
 
-    final profileFut = DatabaseHelper.instance.getUserProfile();
-    final cycleFut = DatabaseHelper.instance.getBatteryLogCycleCount(batteryId);
+    final profileFut = CoreRepository.instance.getUserProfile();
+    final cycleFut = MaintenanceRepository.instance.getBatteryLogCycleCount(batteryId);
     final orgId = (await profileFut)?.organizationId ?? '';
     final cycleCount = await cycleFut + 1;
-    await DatabaseHelper.instance.insertBatteryLog({
+    await MaintenanceRepository.instance.insertBatteryLog({
       'battery_id': batteryId,
       'battery_type': _batteryType,
       'equipment_id': _selectedBattery?.id,
@@ -198,14 +199,14 @@ class _BatteryLogScreenState extends State<BatteryLogScreen> {
         duration: const Duration(seconds: 3),
       ),
     );
-    if (online) SyncService.syncToCloud().catchError((_) => false);
+    if (online) SyncService.syncToCloud();
   }
 
   Future<void> _exportA10() async {
     final battId = _batteryIdCtrl.text.trim();
     setState(() => _isExporting = true);
     try {
-      final allLogs = await DatabaseHelper.instance.getBatteryLogs();
+      final allLogs = await MaintenanceRepository.instance.getBatteryLogs();
       final logs = battId.isEmpty
           ? allLogs
           : allLogs.where((l) => l['battery_id'] == battId).toList();

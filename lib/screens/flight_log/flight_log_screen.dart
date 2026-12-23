@@ -1,7 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../models/flight_log.dart';
-import '../../database/database_helper.dart';
 import '../../providers/app_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_constants.dart';
@@ -115,9 +115,9 @@ class _FlightLogScreenState extends State<FlightLogScreen> {
   }
 
   Future<void> _loadMission() async {
-    final m = await DatabaseHelper.instance.getMissionById(widget.missionId);
+    final m = await FlightRepository.instance.getMission(widget.missionId);
     final missionFlights =
-        await DatabaseHelper.instance.getMissionFlights(widget.missionId);
+        await FlightRepository.instance.getMissionFlights(widget.missionId);
 
     if (m != null && mounted) {
       setState(() {
@@ -267,16 +267,15 @@ class _FlightLogScreenState extends State<FlightLogScreen> {
       isSynced: false,
     );
 
-    await DatabaseHelper.instance.insertFlightLog(log);
+    await FlightRepository.instance.insertFlightLog(log);
 
     final mission =
-        await DatabaseHelper.instance.getMissionById(widget.missionId);
+        await FlightRepository.instance.getMission(widget.missionId);
     if (mission != null) {
       mission.hasFlightlogComplete = true;
       mission.status = 'completed';
       if (totalMin > 0) mission.duration = totalMin;
-      await DatabaseHelper.instance.updateMission(mission);
-      await provider.refreshMissions();
+      await provider.saveProgress(mission);
     }
 
     if (!mounted) return;
@@ -285,7 +284,7 @@ class _FlightLogScreenState extends State<FlightLogScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(online
-            ? 'Mission completed ✓  Uploading to cloud…'
+            ? 'Mission completed ✓  Uploading to cloud'
             : 'Mission completed — syncs when online'),
         backgroundColor: online ? AppColors.success : AppColors.warning,
         duration: const Duration(seconds: 3),

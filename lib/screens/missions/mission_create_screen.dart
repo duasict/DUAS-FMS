@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../integration/module_routes.dart';
+import '../../core/data/core_repository.dart';
+import '../../modules/planning/data/planning_repository.dart';
 import '../../models/aircraft.dart';
 import '../../models/crew_member.dart';
 import '../../models/mission.dart';
@@ -9,7 +11,6 @@ import '../../providers/app_provider.dart';
 import '../../providers/user_profile_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_bar_title.dart';
-import '../mission_details/mission_details_screen.dart';
 
 class MissionCreateScreen extends StatefulWidget {
   const MissionCreateScreen({super.key});
@@ -79,10 +80,10 @@ class _MissionCreateScreenState extends State<MissionCreateScreen> {
 
   Future<void> _init() async {
     final results = await Future.wait([
-      DatabaseHelper.instance.getAircraft(),
-      DatabaseHelper.instance.nextMissionId(),
-      DatabaseHelper.instance.getEligiblePilots(),
-      DatabaseHelper.instance.getUserProfile(),
+      PlanningRepository.instance.getAircraft(),
+      PlanningRepository.instance.nextMissionId(),
+      CoreRepository.instance.getEligiblePilots(),
+      CoreRepository.instance.getUserProfile(),
     ]);
     final ac = results[0] as List<Aircraft>;
     final id = results[1] as String;
@@ -207,8 +208,6 @@ class _MissionCreateScreenState extends State<MissionCreateScreen> {
       createdAt: DateTime.now().toIso8601String(),
     );
 
-    final missionDbId = await DatabaseHelper.instance.insertMission(mission);
-
     // Personal: solo RPIC only. Org: RPIC + VO/GCS + extras.
     final crew = <Map<String, dynamic>>[
       if (_selectedRpic != null)
@@ -230,22 +229,22 @@ class _MissionCreateScreenState extends State<MissionCreateScreen> {
         }
       }
     }
-    for (final m in crew) {
-      await DatabaseHelper.instance.insertCrewMember(
-          CrewMember(
-            missionId: missionDbId,
-            name: m['name'] as String,
-            role: m['role'] as String,
-            userId: m['user_id'] as String?,
-          ));
-    }
+    final missionDbId =
+        await PlanningRepository.instance.createMission(mission, [
+      for (final m in crew)
+        CrewMember(
+          name: m['name'] as String,
+          role: m['role'] as String,
+          userId: m['user_id'] as String?,
+        ),
+    ]);
 
     await provider.refreshMissions();
     if (!mounted) return;
     setState(() => _isSaving = false);
     navigator.pushReplacement(
       MaterialPageRoute(
-          builder: (_) => MissionDetailsScreen(missionId: missionDbId)),
+          builder: (_) => ModuleRoutes.missionDetails(missionDbId)),
     );
   }
 

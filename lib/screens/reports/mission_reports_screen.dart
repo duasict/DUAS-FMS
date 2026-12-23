@@ -1,9 +1,12 @@
 import 'dart:typed_data';
 import 'package:archive/archive_io.dart';
 import 'package:flutter/material.dart';
+import '../../core/data/mission_table.dart';
+import '../../core/module_id.dart';
+import '../../integration/app_modules.dart';
+import '../../integration/module_gate.dart';
 import '../../utils/geo_utils.dart';
 import '../../widgets/mission_document_row.dart';
-import '../../database/database_helper.dart';
 import '../../models/checklist_item.dart';
 import '../../models/crew_member.dart';
 import '../../models/flight_log.dart';
@@ -52,6 +55,8 @@ class _MissionReportsScreenState
   double get _coverageAreaHa =>
       calcAreaHa(_flightPlan?.coverageAreaGeoJson ?? '');
 
+  late Mission _mission = widget.mission;
+
   @override
   void initState() {
     super.initState();
@@ -59,23 +64,27 @@ class _MissionReportsScreenState
   }
 
   Future<void> _load() async {
-    final db = DatabaseHelper.instance;
+    final app = AppModules.instance;
+    final planning = app.planning;
+    final flight = app.flight;
+    const noRows = <Map<String, dynamic>>[];
+    const noItems = <ChecklistItem>[];
     final id = widget.mission.id!;
 
     final results = await Future.wait([
-      db.getFlightPlanByMissionId(id),
-      db.getHiraRowsByMissionId(id),
-      db.getChecklistItems(id, 'equipment'),
-      db.getFitToFlyRecord(id),
-      db.getChecklistItems(id, 'preflight'),
-      db.getChecklistItems(id, 'inflight'),
-      db.getChecklistItems(id, 'postflight'),
-      db.getFlightLogByMissionId(id),
-      db.getIncidentsByMissionId(id),
+      availableOr(null, () => planning.getFlightPlan(id)),
+      availableOr(<HiraRow>[], () => planning.getHiraRows(id)),
+      availableOr(noItems, () => flight.getChecklistItems(id, 'equipment')),
+      availableOr(null, () => flight.getFitToFlyRecord(id)),
+      availableOr(noItems, () => flight.getChecklistItems(id, 'preflight')),
+      availableOr(noItems, () => flight.getChecklistItems(id, 'inflight')),
+      availableOr(noItems, () => flight.getChecklistItems(id, 'postflight')),
+      availableOr(null, () => flight.getFlightLog(id)),
+      availableOr(noRows, () => flight.getMissionIncidents(id)),
       OrgSettingsService.load(),
-      db.getCrewForMission(id),
-      db.getUserProfile(),
-      db.getMissionDocuments(id),
+      availableOr(null, () => app.missions.getMission(id)),
+      app.core.getUserProfile(),
+      availableOr(noRows, () => planning.getMissionDocuments(id)),
     ]);
 
     if (!mounted) return;
@@ -90,11 +99,32 @@ class _MissionReportsScreenState
       _flightLog        = results[7] as FlightLog?;
       _missionIncidents = results[8] as List<Map<String, dynamic>>;
       _org              = results[9] as OrgSettings;
-      _crew             = results[10] as List<CrewMember>;
+      _crew             = (results[10] as Mission?)?.crew ?? [];
       _localProfile     = results[11] as UserProfile?;
       _documents        = results[12] as List<Map<String, dynamic>>;
+      _mission = _withoutMissingModules(widget.mission);
       _loaded = true;
     });
+  }
+
+  /// Forms of an unavailable module are offered as not done yet, because the
+  /// PDF would come out blank.
+  static Mission _withoutMissingModules(Mission mission) {
+    final missing = AppModules.instance.unavailable;
+    return Mission.fromMap({
+      ...mission.toMap(),
+      if (missing.contains(ModuleId.planning))
+        for (final flag in const [
+          'has_documents_complete',
+          'has_flight_plan_complete',
+          'has_hira_complete',
+        ])
+          flag: 0,
+      if (missing.contains(ModuleId.flight))
+        for (final flag in MissionTable.progressColumns)
+          if (flag.startsWith('has_')) flag: 0,
+    })
+      ..crew = mission.crew;
   }
 
   void _toggleSelectMode() {
@@ -115,7 +145,7 @@ class _MissionReportsScreenState
   }
 
   Future<void> _downloadZip() => _run('ZIP', () async {
-        final m = widget.mission;
+        final m = _mission;
         final entries = <String, Future<Uint8List>>{};
 
         if (_selectedForms.contains('A-1') &&
@@ -207,11 +237,11 @@ class _MissionReportsScreenState
   }
 
   String _filename(String ref, String label) =>
-      '${widget.mission.missionId}-$ref-${label.replaceAll(' ', '')}.pdf';
+      '${_mission.missionId}-$ref-${label.replaceAll(' ', '')}.pdf';
 
   Future<void> _downloadA1() => _run('A-1', () async {
         final b = await PdfGeneratorService.generateFlightPlan(
-            widget.mission, _flightPlan, _hiraRows, _org);
+            _mission, _flightPlan, _hiraRows, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A1', 'FlightPlan'));
@@ -219,7 +249,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA2() => _run('A-2', () async {
         final b = await PdfGeneratorService.generateHira(
-            widget.mission, _hiraRows, _org);
+            _mission, _hiraRows, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A2', 'HIRA'));
@@ -227,7 +257,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA3() => _run('A-3', () async {
         final b = await PdfGeneratorService.generateEquipmentChecklist(
-            widget.mission, _equipmentItems, _org);
+            _mission, _equipmentItems, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A3', 'EquipmentChecklist'));
@@ -235,7 +265,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA4() => _run('A-4', () async {
         final b = await PdfGeneratorService.generateFitToFly(
-            widget.mission, _fitToFly, _org);
+            _mission, _fitToFly, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A4', 'FitToFly'));
@@ -243,7 +273,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA5() => _run('A-5', () async {
         final b = await PdfGeneratorService.generatePreflightChecklist(
-            widget.mission, _preflightItems, _org);
+            _mission, _preflightItems, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A5', 'PreflightChecklist'));
@@ -251,7 +281,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA6() => _run('A-6', () async {
         final b = await PdfGeneratorService.generateInflightChecklist(
-            widget.mission, _inflightItems, _org);
+            _mission, _inflightItems, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A6', 'InflightChecklist'));
@@ -259,7 +289,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA7() => _run('A-7', () async {
         final b = await PdfGeneratorService.generatePostflightChecklist(
-            widget.mission, _postflightItems, _org);
+            _mission, _postflightItems, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A7', 'PostflightChecklist'));
@@ -267,7 +297,7 @@ class _MissionReportsScreenState
 
   Future<void> _downloadA8() => _run('A-8', () async {
         final b = await PdfGeneratorService.generateFlightLog(
-            widget.mission, _flightLog, _org);
+            _mission, _flightLog, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A8', 'FlightLog'));
@@ -276,7 +306,7 @@ class _MissionReportsScreenState
   Future<void> _downloadA11(Map<String, dynamic> report) =>
       _run('A-11', () async {
         final b = await PdfGeneratorService.generateIncidentReport(
-            widget.mission, report, _org);
+            _mission, report, _org);
         if (!mounted) return;
         await PdfGeneratorService.showPdfActions(
             context, b, _filename('A11', 'IncidentReport'));
@@ -285,7 +315,7 @@ class _MissionReportsScreenState
   /// Downloads all available forms directly to the device (no per-file
   /// sheet) and shows a single summary snackbar when done.
   Future<void> _downloadAll() => _run('ALL', () async {
-        final m = widget.mission;
+        final m = _mission;
         final tasks = <MapEntry<Future<Uint8List>, String>>[];
 
         if (_flightPlan != null || m.hasFlightPlanComplete) {
@@ -351,7 +381,7 @@ class _MissionReportsScreenState
   // ── Availability helpers ──────────────────────────────────────────────────
 
   bool get _anyAvailable {
-    final m = widget.mission;
+    final m = _mission;
     return m.hasFlightPlanComplete ||
         m.hasHiraComplete ||
         m.hasEquipmentComplete ||
@@ -367,7 +397,7 @@ class _MissionReportsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final m = widget.mission;
+    final m = _mission;
 
     return Scaffold(
       appBar: AppBar(
@@ -430,6 +460,10 @@ class _MissionReportsScreenState
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
               children: [
+                ModuleStatusBanner(
+                  modules: const [ModuleId.planning, ModuleId.flight],
+                  onRecovered: _load,
+                ),
                 _missionCard(m),
                 if (_documents.isNotEmpty) ...[
                   const SizedBox(height: 20),

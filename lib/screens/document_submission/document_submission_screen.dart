@@ -2,7 +2,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../core/data/core_repository.dart';
+import '../../modules/planning/data/planning_repository.dart';
 import '../../providers/app_provider.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
@@ -22,7 +23,7 @@ class DocumentSubmissionScreen extends StatefulWidget {
 }
 
 class _DocumentSubmissionScreenState extends State<DocumentSubmissionScreen> {
-  final db = DatabaseHelper.instance;
+  final db = PlanningRepository.instance;
 
   _DocEntry _travelOrder = _DocEntry();
   _DocEntry _sitePermission = _DocEntry(permissionType: 'CAAP');
@@ -137,8 +138,8 @@ class _DocumentSubmissionScreenState extends State<DocumentSubmissionScreen> {
     final missionId = widget.missionId;
     final now = DateTime.now().toIso8601String();
 
-    final mission = await db.getMissionById(missionId);
-    final profile = await db.getUserProfile();
+    final mission = await db.getMission(missionId);
+    final profile = await CoreRepository.instance.getUserProfile();
     final missionRef = mission?.missionId ?? '';
     final orgId = profile?.organizationId ?? '';
 

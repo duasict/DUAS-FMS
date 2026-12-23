@@ -1,6 +1,7 @@
 ﻿import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../core/data/core_repository.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../models/aircraft.dart';
 import '../../widgets/photo_picker_field.dart';
 import '../../services/org_settings_service.dart';
@@ -49,7 +50,7 @@ class _MaintenanceLogScreenState extends State<MaintenanceLogScreen> {
   }
 
   Future<void> _loadAircraft() async {
-    final ac = await DatabaseHelper.instance.getAircraft();
+    final ac = await MaintenanceRepository.instance.getAircraft();
     if (mounted) {
       setState(() {
         _aircraft = ac;
@@ -112,10 +113,10 @@ class _MaintenanceLogScreenState extends State<MaintenanceLogScreen> {
       return;
     }
 
-    final profile = await DatabaseHelper.instance.getUserProfile();
+    final profile = await CoreRepository.instance.getUserProfile();
     final orgId = profile?.organizationId ?? '';
     setState(() => _isSaving = true);
-    await DatabaseHelper.instance.insertMaintenanceLog({
+    await MaintenanceRepository.instance.insertMaintenanceLog({
       'aircraft_id': _selectedAircraftId,
       'maintenance_date': _formatDate(_maintenanceDate),
       'maintenance_type': _maintenanceType,
@@ -152,7 +153,7 @@ class _MaintenanceLogScreenState extends State<MaintenanceLogScreen> {
         duration: const Duration(seconds: 3),
       ),
     );
-    if (online) SyncService.syncToCloud().catchError((_) => false);
+    if (online) SyncService.syncToCloud();
   }
 
   // ── Export Annex A-9 PDF ────────────────────────────────────────────────────
@@ -166,7 +167,7 @@ class _MaintenanceLogScreenState extends State<MaintenanceLogScreen> {
     }
     setState(() => _isExporting = true);
     try {
-      final allLogs = await DatabaseHelper.instance.getMaintenanceLogs();
+      final allLogs = await MaintenanceRepository.instance.getMaintenanceLogs();
       final logs = allLogs
           .where((l) => l['aircraft_id'] == _selectedAircraftId)
           .toList();

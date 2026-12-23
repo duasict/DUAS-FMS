@@ -141,8 +141,8 @@ class MissionStore {
   Future<int> unsyncedCount() async {
     final ids = <int>{};
     for (final table in [_planning.missions, _flight.missions]) {
-      final waiting = await _orNull(table.unsynced);
-      ids.addAll([...?waiting?.map((m) => m.id!)]);
+      final waiting = await _orNull(table.unsyncedIds);
+      ids.addAll(waiting ?? const []);
     }
     return ids.length;
   }

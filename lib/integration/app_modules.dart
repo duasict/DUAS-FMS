@@ -46,6 +46,8 @@ class AppModules {
   final MissionStore missions;
   final FleetStore fleet;
 
+  Future<bool> hasLegacyData() => _legacy.exists();
+
   List<ModuleDatabase> get databases =>
       [core.db, planning.db, flight.db, maintenance.db];
 

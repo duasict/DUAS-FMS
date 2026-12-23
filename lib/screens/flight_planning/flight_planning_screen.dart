@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../modules/planning/data/planning_repository.dart';
 import '../../models/flight_plan.dart';
 import '../../providers/app_provider.dart';
 import '../../theme/app_theme.dart';
@@ -50,13 +50,12 @@ class _FlightPlanningScreenState extends State<FlightPlanningScreen> {
 
   Future<void> _load() async {
     final mission =
-        await DatabaseHelper.instance.getMissionById(widget.missionId);
+        await PlanningRepository.instance.getMission(widget.missionId);
     if (mission?.latitude != null && mission?.longitude != null) {
       _missionCenter = LatLng(mission!.latitude!, mission.longitude!);
     }
 
-    final existing = await DatabaseHelper.instance
-        .getFlightPlanByMissionId(widget.missionId);
+    final existing = await PlanningRepository.instance.getFlightPlan(widget.missionId);
     if (existing != null && mounted) {
       _areaCtrl.text = existing.areaOfOperation;
       _windCtrl.text = existing.windSpeed?.toString() ?? '';
@@ -117,10 +116,10 @@ class _FlightPlanningScreenState extends State<FlightPlanningScreen> {
       coverageAreaGeoJson: _encodeGeoJson(_coveragePoints),
     );
 
-    await DatabaseHelper.instance.saveFlightPlan(fp);
+    await PlanningRepository.instance.saveFlightPlan(fp);
 
     final mission =
-        await DatabaseHelper.instance.getMissionById(widget.missionId);
+        await PlanningRepository.instance.getMission(widget.missionId);
     if (mission != null) {
       mission.hasFlightPlanComplete = true;
       await provider.updateMission(mission);
