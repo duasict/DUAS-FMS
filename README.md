@@ -148,6 +148,7 @@ lib/
 └── widgets/                # Shared widgets
 supabase/
 ├── schema.sql              # PostgreSQL schema with RLS policies
+├── migrations/             # Changes for a database that already exists
 └── seed.sql                # Initial org + CRP admin seed
 test/                       # Unit, module isolation, sync and widget tests
 ```
@@ -201,11 +202,9 @@ The app is one install made of three modules. Each has its own encrypted databas
    supabase/seed.sql     ← creates the DUAS org + initial CRP admin account
    ```
 
-   Default admin credentials (change immediately after first login):
-   ```
-   Email   : admin@duas.mil
-   Password: Admin@DUAS2025!
-   ```
+   Fill in the admin email and password at the top of `seed.sql` before running it, and do not commit them.
+
+   A database that already exists needs the files in `supabase/migrations/` instead, in order.
 
 4. **Run the app**
    ```bash
@@ -240,6 +239,8 @@ Records live on the device first and in the cloud second:
 - **Supabase / PostgreSQL** (cloud) — sync target with full RLS multi-tenancy. Each module uploads on its own when online, so one failing does not hold back the others.
 
 Key local tables: `missions`, `mission_crew`, `mission_flights`, `mission_documents`, `hira_rows`, `checklist_items`, `checklist_timestamps`, `flight_plans`, `fit_to_fly_records`, `fit_to_fly_batteries`, `flight_logs`, `maintenance_logs`, `battery_logs`, `incident_reports`, `equipment`, `mission_equipment`, `aircraft`, `profiles`, `alerts`.
+
+Users cannot change their own role or organization in the cloud. A CRP does that for members of their organization, and founding an organization makes its founder CRP.
 
 All cloud tables are isolated by `organization_id` via the `my_org_id()` RLS helper function.
 
