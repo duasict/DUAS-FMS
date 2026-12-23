@@ -147,7 +147,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
           'name': name,
           'organization_id': orgCode.isEmpty ? null : orgCode,
           'email': email,
-          'role': 'vo',
           'account_type': _accountType,
         });
       } catch (_) {
@@ -179,10 +178,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (response.session != null && userId.isNotEmpty) {
       // Session available — create org immediately.
       try {
-        final newOrgId = await SupabaseService.createOrganization({
-          'name': orgName,
-          'code': orgShortCode,
-        });
+        final newOrgId = await SupabaseService.createOrganization(
+          name: orgName,
+          code: orgShortCode,
+        );
         final existing = await CoreRepository.instance.getUserProfile();
         if (existing != null) {
           await CoreRepository.instance.saveUserProfile(
@@ -191,10 +190,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         await SupabaseService.upsertProfile({
           'id': userId,
           'name': name,
-          'organization_id': newOrgId,
           'email': email,
-          'role': 'crp',
-          'account_type': 'organizational',
         });
         return; // Done — no pending data needed.
       } catch (_) {
