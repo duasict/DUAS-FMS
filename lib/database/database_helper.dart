@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
-import 'package:path/path.dart';
+import '../core/database/database_opener.dart';
 import '../models/mission.dart';
 import '../models/aircraft.dart';
 import '../models/alert_model.dart';
@@ -11,48 +11,42 @@ import '../models/flight_plan.dart';
 import '../models/hira_row.dart';
 import '../models/mission_flight.dart';
 import '../models/user_profile.dart';
-import '../services/encryption_service.dart';
 import '../services/org_settings_service.dart';
 
 class DatabaseHelper {
   static const _dbName = 'uas_fms.db';
   static const _dbVersion = 17;
 
-  DatabaseHelper._();
-  static final DatabaseHelper instance = DatabaseHelper._();
+  DatabaseHelper.withOpener(this._opener);
+  static final DatabaseHelper instance =
+      DatabaseHelper.withOpener(SqlCipherOpener());
 
+  final DatabaseOpener _opener;
   Database? _db;
 
-  Future<Database> get database async {
-    _db ??= await _initDb();
-    return _db!;
-  }
+  Future<Database> get database async => _db ??= await _initDb();
 
+  /// Opens the database, or throws and leaves the file exactly as it was.
+  ///
+  /// Records are only ever uploaded, never downloaded again, so deleting a file
+  /// that will not open would destroy the only copy on this device.
   Future<Database> _initDb() async {
-    final dbPath = await getDatabasesPath();
-    final path   = join(dbPath, _dbName);
-    final key    = await EncryptionService.getDatabaseKey();
-
-    // Try to open with the encryption key.
-    // If the existing file is an unencrypted legacy DB (e.g. from before this
-    // change) SQLCipher will throw — delete it and start fresh.
+    final path = await _opener.pathFor(_dbName);
+    Future<Database> open({required bool encrypted}) => _opener.open(
+          path,
+          version: _dbVersion,
+          onCreate: _onCreate,
+          onUpgrade: _onUpgrade,
+          encrypted: encrypted,
+        );
     try {
-      return await openDatabase(
-        path,
-        version: _dbVersion,
-        password: key,
-        onCreate: _onCreate,
-        onUpgrade: _onUpgrade,
-      );
+      return await open(encrypted: true);
     } catch (_) {
-      await deleteDatabase(path);
-      return openDatabase(
-        path,
-        version: _dbVersion,
-        password: key,
-        onCreate: _onCreate,
-        onUpgrade: _onUpgrade,
-      );
+      // Early versions wrote the file without encryption.
+      try {
+        return await open(encrypted: false);
+      } catch (_) {}
+      rethrow;
     }
   }
 
