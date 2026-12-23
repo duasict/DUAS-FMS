@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import '../models/mission.dart';
 import '../models/aircraft.dart';
 import '../models/alert_model.dart';
-import '../database/database_helper.dart';
+import '../core/data/core_repository.dart';
+import '../core/module_id.dart';
+import '../integration/app_modules.dart';
 import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
 import '../services/sync_service.dart';
@@ -58,10 +59,9 @@ class AppProvider extends ChangeNotifier {
     try {
       _isOnline = await SyncService.isConnected();
       _connectivitySub =
-          SyncService.connectivityStream.listen((results) async {
+          SyncService.connectivityStream.listen((online) async {
         final wasOnline = _isOnline;
-        _isOnline = results.any((r) =>
-            r == ConnectivityResult.wifi || r == ConnectivityResult.mobile);
+        _isOnline = online;
         if (!wasOnline && _isOnline && _unsyncedCount > 0) {
           await syncData();
         }
@@ -77,23 +77,46 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
+  AppModules get _app => AppModules.instance;
+  CoreRepository get _core => CoreRepository.instance;
+
+  /// Each part loads on its own, so an unavailable module only leaves its own
+  /// part empty.
   Future<void> _loadAll() async {
-    final db      = DatabaseHelper.instance;
-    final profile = await db.getUserProfile();
-    // Load first page; subsequent pages via loadMoreMissions()
-    final firstPage = await db.getMissionsForUserPaged(
-      profile?.name ?? '',
-      profile?.role == 'crp',
-      userId: profile?.supabaseId ?? '',
-      limit: _pageSize,
-      offset: 0,
+    await _loadMissions(_pageSize);
+    _alerts = await availableOr(_alerts, _core.getAlerts);
+    await _loadTotals();
+  }
+
+  Future<List<Mission>> _fetchMissions(int limit, int offset) async {
+    final profile = await _core.getUserProfile();
+    return availableOr(
+      [],
+      () => _app.missions.getMissionsForUser(
+        profile?.name ?? '',
+        profile?.role == 'crp',
+        userId: profile?.supabaseId ?? '',
+        limit: limit,
+        offset: offset,
+      ),
     );
-    _missions         = firstPage;
-    _hasMoreMissions  = firstPage.length >= _pageSize;
-    _aircraft         = await db.getAircraft();
-    _alerts           = await db.getAlerts();
-    _stats            = await db.getStats();
-    _unsyncedCount    = await db.getUnsyncedCount();
+  }
+
+  Future<void> _loadMissions(int limit) async {
+    _missions = await _fetchMissions(limit, 0);
+    _hasMoreMissions = _missions.length >= limit;
+  }
+
+  Future<void> _loadTotals() async {
+    _aircraft = await availableOr(_aircraft, _app.fleet.getAircraft);
+    final totals = await availableOr(null, _app.missions.totals);
+    _stats = {
+      'aircraft': _aircraft.length,
+      'missions': totals?.missions ?? 0,
+      'pendingConcurrences': totals?.pendingConcurrences ?? 0,
+      'totalFlightHours': totals?.flightHours ?? 0,
+    };
+    _unsyncedCount = await SyncService.getUnsyncedCount();
   }
 
   Future<void> refresh() async {
@@ -102,39 +125,23 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> refreshAircraft() async {
-    _aircraft = await DatabaseHelper.instance.getAircraft();
-    _stats    = await DatabaseHelper.instance.getStats();
+    await _loadTotals();
     notifyListeners();
   }
 
+  /// Reloads every page loaded so far, so that edits show up immediately.
   Future<void> refreshMissions() async {
-    final db      = DatabaseHelper.instance;
-    final profile = await db.getUserProfile();
-    // On explicit refresh: reload all previously-loaded pages in one go so
-    // any edited / newly-created mission appears immediately.
-    final count   = _missions.length < _pageSize ? _pageSize : _missions.length;
-    final reloaded = await db.getMissionsForUserPaged(
-      profile?.name ?? '',
-      profile?.role == 'crp',
-      userId: profile?.supabaseId ?? '',
-      limit: count,
-      offset: 0,
-    );
-    _missions      = reloaded;
-    // Re-evaluate whether more pages exist
-    _hasMoreMissions = reloaded.length >= count;
-    _stats         = await db.getStats();
-    _unsyncedCount = await db.getUnsyncedCount();
+    await _loadMissions(
+        _missions.length < _pageSize ? _pageSize : _missions.length);
+    await _loadTotals();
     notifyListeners();
   }
 
   Future<void> refreshAlerts() async {
-    final db = DatabaseHelper.instance;
-
     // CRP users: pull any newly-posted concurrence requests from Supabase and
     // create local alert records so they appear without a full sync cycle.
     if (_isOnline && SupabaseService.isSignedIn) {
-      final profile = await db.getUserProfile();
+      final profile = await _core.getUserProfile();
       if (profile != null && profile.role == 'crp' && profile.organizationId.isNotEmpty) {
         try {
           final pending = await SupabaseService.fetchPendingConcurrences(
@@ -143,7 +150,7 @@ class AppProvider extends ChangeNotifier {
             final ref   = row['mission_ref'] as String? ?? '';
             final title = row['title']       as String? ?? '';
             if (ref.isEmpty) continue;
-            final newId = await db.upsertConcurrenceAlert(
+            final newId = await _core.upsertConcurrenceAlert(
               missionRef:   ref,
               missionTitle: title,
             );
@@ -158,32 +165,40 @@ class AppProvider extends ChangeNotifier {
       }
     }
 
-    _alerts        = await db.getAlerts();
-    _unsyncedCount = await db.getUnsyncedCount();
+    _alerts = await availableOr(_alerts, _core.getAlerts);
+    _unsyncedCount = await SyncService.getUnsyncedCount();
     notifyListeners();
   }
 
   Future<void> markAlertRead(int id) async {
-    await DatabaseHelper.instance.markAlertRead(id);
+    await _core.markAlertRead(id);
     await refreshAlerts();
   }
 
-  /// Validates the status transition (if status changed) then persists.
-  /// Returns an error message string on rejection, or null on success.
+  /// Saves the planning side of a mission, after checking a status change.
+  /// Returns a message for the user when it could not, otherwise null.
   Future<String?> updateMission(Mission mission) async {
-    if (mission.id != null) {
-      final current =
-          await DatabaseHelper.instance.getMissionById(mission.id!);
-      if (current != null && current.status != mission.status) {
-        if (!Mission.canTransition(current.status, mission.status)) {
-          return 'Cannot change status from '
-              '"${current.statusLabel}" to "${mission.statusLabel}".';
-        }
+    try {
+      final current = await _app.missions.getMission(mission.id!);
+      if (current != null &&
+          current.status != mission.status &&
+          !Mission.canTransition(current.status, mission.status)) {
+        return 'Cannot change status from '
+            '"${current.statusLabel}" to "${mission.statusLabel}".';
       }
+      await _app.planning.savePlan(mission);
+    } on ModuleUnavailableException catch (e) {
+      return '${e.module.label} is grounded! Fix it from the dashboard, then '
+          'try again.';
     }
-    await DatabaseHelper.instance.updateMission(mission);
     await refreshMissions();
     return null;
+  }
+
+  /// Saves the flight side of a mission: step flags, times and completion.
+  Future<void> saveProgress(Mission mission) async {
+    await _app.flight.saveProgress(mission);
+    await refreshMissions();
   }
 
   /// Appends the next page of missions (DB LIMIT/OFFSET).
@@ -194,15 +209,7 @@ class AppProvider extends ChangeNotifier {
     if (!_hasMoreMissions || _isLoadingMore) return;
     _isLoadingMore = true;
     try {
-      final db = DatabaseHelper.instance;
-      final profile = await db.getUserProfile();
-      final more = await db.getMissionsForUserPaged(
-        profile?.name ?? '',
-        profile?.role == 'crp',
-        userId: profile?.supabaseId ?? '',
-        limit: _pageSize,
-        offset: _missions.length,
-      );
+      final more = await _fetchMissions(_pageSize, _missions.length);
       if (more.isEmpty) {
         _hasMoreMissions = false;
         notifyListeners();

@@ -10,7 +10,7 @@ import '../models/flight_log.dart';
 import '../models/flight_plan.dart';
 import '../models/hira_row.dart';
 import '../models/mission.dart';
-import '../services/org_settings_service.dart';
+import 'org_settings_service.dart';
 
 /// Generates DUAS Operations Manual Annex A forms (A-1 through A-11) as PDFs.
 /// Each static method accepts pre-loaded model data and returns [Uint8List] bytes

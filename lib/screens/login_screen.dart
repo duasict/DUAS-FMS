@@ -3,7 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../database/database_helper.dart';
+import '../core/data/core_repository.dart';
 import '../models/user_profile.dart';
 import '../providers/org_settings_provider.dart';
 import '../providers/user_profile_provider.dart';
@@ -100,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       // Use existing local record as the base so device-only fields
       // (photoPath, license scan data) are preserved.
-      final existing = await DatabaseHelper.instance.getUserProfile();
+      final existing = await CoreRepository.instance.getUserProfile();
 
       // Supabase stores license_verified / face_verified as PostgreSQL
       // booleans; the Dart client returns them as bool.
@@ -135,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
         photoPath: existing?.photoPath,
       );
 
-      await DatabaseHelper.instance.saveUserProfile(updated);
+      await CoreRepository.instance.saveUserProfile(updated);
 
       // First-login case: if the remote profile has no org or name yet (common
       // when email confirmation was required at sign-up and the profile upsert
@@ -172,7 +172,7 @@ class _LoginScreenState extends State<LoginScreen> {
               'code': pendingCode,
             });
             final withOrg = updated.copyWith(organizationId: newOrgId, role: 'crp');
-            await DatabaseHelper.instance.saveUserProfile(withOrg);
+            await CoreRepository.instance.saveUserProfile(withOrg);
             await SupabaseService.upsertProfile({
               'id': userId,
               'organization_id': newOrgId,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../database/database_helper.dart';
+import '../core/data/core_repository.dart';
 import '../providers/app_provider.dart';
 import '../providers/user_profile_provider.dart';
 import '../services/supabase_service.dart';
@@ -97,7 +97,7 @@ class _MainNavigationState extends State<MainNavigation>
         faceVerified: remoteFaceVerified,
       );
 
-      await DatabaseHelper.instance.saveUserProfile(updated);
+      await CoreRepository.instance.saveUserProfile(updated);
       if (mounted) await profileProvider.load();
     } catch (_) {
       // Non-fatal background sync — silently ignore
