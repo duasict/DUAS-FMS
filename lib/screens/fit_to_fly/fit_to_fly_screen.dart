@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../models/equipment_item.dart';
 import '../../utils/app_constants.dart';
 import '../../models/checklist_item.dart';
@@ -85,11 +85,11 @@ class _FitToFlyScreenState extends State<FitToFlyScreen> {
   }
 
   Future<void> _loadExisting() async {
-    final db = DatabaseHelper.instance;
+    final db = FlightRepository.instance;
 
     final results = await Future.wait([
-      db.getMissionById(widget.missionId),
-      db.getCrewForMission(widget.missionId),
+      db.getMission(widget.missionId),
+      db.missions.getCrew(widget.missionId),
       db.getFitToFlyRecord(widget.missionId),
       db.getChecklistItems(widget.missionId, 'fittofly'),
       db.getChecklistTimestamp(widget.missionId, 'fittofly'),
@@ -111,7 +111,7 @@ class _FitToFlyScreenState extends State<FitToFlyScreen> {
       _locationCtrl.text = mission.location;
       _rpaModelCtrl.text = mission.aircraftName;
       if (mission.aircraftId != null) {
-        final aircraft = await db.getAircraftById(mission.aircraftId!);
+        final aircraft = await db.getAircraft(mission.aircraftId!);
         if (!mounted) return;
         if (aircraft != null) _batteriesNeeded = aircraft.batteriesNeeded;
       }
@@ -210,12 +210,12 @@ class _FitToFlyScreenState extends State<FitToFlyScreen> {
     )).toList();
 
     await Future.wait([
-      DatabaseHelper.instance.saveChecklistTimestamp(
+      FlightRepository.instance.saveChecklistTimestamp(
         widget.missionId, 'fittofly',
         timeStarted: _timeStarted,
         timeCompleted: timeCompleted,
       ),
-      DatabaseHelper.instance.saveFitToFlyRecord({
+      FlightRepository.instance.saveFitToFlyRecord({
         'mission_id':    widget.missionId,
         'record_date':   _dateCtrl.text.trim(),
         'record_time':   _timeCtrl.text.trim(),
@@ -226,14 +226,14 @@ class _FitToFlyScreenState extends State<FitToFlyScreen> {
         'payload':       _payloadCtrl.text.trim(),
         'pic':           _picCtrl.text.trim(),
       }),
-      DatabaseHelper.instance.saveFitToFlyBatteries(widget.missionId, slots),
-      DatabaseHelper.instance.saveChecklistItems(dbItems),
+      FlightRepository.instance.saveFitToFlyBatteries(widget.missionId, slots),
+      FlightRepository.instance.saveChecklistItems(dbItems),
     ]);
 
-    final mission = await DatabaseHelper.instance.getMissionById(widget.missionId);
+    final mission = await FlightRepository.instance.getMission(widget.missionId);
     if (mission != null) {
       mission.hasFitToFlyComplete = true;
-      await provider.updateMission(mission);
+      await provider.saveProgress(mission);
     }
 
     if (!mounted) return;

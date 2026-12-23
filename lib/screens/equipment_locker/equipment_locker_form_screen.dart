@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../database/database_helper.dart';
+import '../../core/data/core_repository.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../models/equipment_item.dart';
 import '../../theme/app_theme.dart';
 
@@ -92,9 +93,9 @@ class _EquipmentLockerFormScreenState extends State<EquipmentLockerFormScreen> {
     }
     setState(() => _isSaving = true);
 
-    final db    = DatabaseHelper.instance;
+    final db    = MaintenanceRepository.instance;
     final now   = DateTime.now().toIso8601String();
-    final profile = await db.getUserProfile();
+    final profile = await CoreRepository.instance.getUserProfile();
     final orgId   = profile?.organizationId ?? '';
 
     final code = _isEdit
@@ -157,7 +158,7 @@ class _EquipmentLockerFormScreenState extends State<EquipmentLockerFormScreen> {
       ),
     );
     if (confirmed != true) return;
-    await DatabaseHelper.instance.deleteEquipment(widget.item!.id!);
+    await MaintenanceRepository.instance.deleteEquipment(widget.item!.id!);
     if (!mounted) return;
     Navigator.pop(context);
   }

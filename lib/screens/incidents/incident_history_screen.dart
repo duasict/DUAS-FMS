@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../services/org_settings_service.dart';
 import '../../services/pdf_generator_service.dart';
 import '../../theme/app_theme.dart';
@@ -25,7 +25,7 @@ class _IncidentHistoryScreenState extends State<IncidentHistoryScreen> {
   }
 
   Future<void> _load() async {
-    final reports = await DatabaseHelper.instance.getIncidentReports();
+    final reports = await FlightRepository.instance.getIncidentReports();
     if (mounted) {
       setState(() {
         _reports = reports;

@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import '../../database/database_helper.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../models/aircraft.dart';
 import '../../services/org_settings_service.dart';
 import '../../services/pdf_generator_service.dart';
@@ -28,8 +28,8 @@ class _MaintenanceHistoryScreenState extends State<MaintenanceHistoryScreen> {
   }
 
   Future<void> _load() async {
-    final logs = await DatabaseHelper.instance.getMaintenanceLogs();
-    final aircraft = await DatabaseHelper.instance.getAircraft();
+    final logs = await MaintenanceRepository.instance.getMaintenanceLogs();
+    final aircraft = await MaintenanceRepository.instance.getAircraft();
     if (mounted) {
       setState(() {
         _logs = logs;

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../database/database_helper.dart';
+import '../../core/data/core_repository.dart';
 import '../../models/user_profile.dart';
 import '../../providers/org_settings_provider.dart';
 import '../../services/supabase_service.dart';
@@ -131,7 +131,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final orgCode = _isPersonal ? '' : _orgCodeCtrl.text.trim();
     final response = await SupabaseService.signUp(email, pass);
 
-    await DatabaseHelper.instance.saveUserProfile(UserProfile(
+    await CoreRepository.instance.saveUserProfile(UserProfile(
       supabaseId: response.user?.id ?? '',
       name: name,
       email: email,
@@ -167,7 +167,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final userId   = response.user?.id ?? '';
 
     // Save locally first; org ID filled in below or deferred to first login.
-    await DatabaseHelper.instance.saveUserProfile(UserProfile(
+    await CoreRepository.instance.saveUserProfile(UserProfile(
       supabaseId: userId,
       name: name,
       email: email,
@@ -183,9 +183,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
           'name': orgName,
           'code': orgShortCode,
         });
-        final existing = await DatabaseHelper.instance.getUserProfile();
+        final existing = await CoreRepository.instance.getUserProfile();
         if (existing != null) {
-          await DatabaseHelper.instance.saveUserProfile(
+          await CoreRepository.instance.saveUserProfile(
               existing.copyWith(organizationId: newOrgId));
         }
         await SupabaseService.upsertProfile({

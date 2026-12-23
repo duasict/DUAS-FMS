@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../modules/flight/data/flight_repository.dart';
 import '../../models/equipment_item.dart';
 import '../../providers/app_provider.dart';
 import '../../theme/app_theme.dart';
@@ -49,7 +49,7 @@ class _EquipmentChecklistScreenState extends State<EquipmentChecklistScreen> {
   }
 
   Future<void> _loadEquipment() async {
-    final db = DatabaseHelper.instance;
+    final db = FlightRepository.instance;
     final rows = await db.getEquipment();
     final existing = await db.getMissionEquipment(widget.missionId);
     final existingIds = existing.map((e) => e['equipment_id'] as int).toSet();
@@ -69,7 +69,7 @@ class _EquipmentChecklistScreenState extends State<EquipmentChecklistScreen> {
         _selectedIds.add(id);
       }
     });
-    await DatabaseHelper.instance.saveMissionEquipment(
+    await FlightRepository.instance.saveMissionEquipment(
       widget.missionId,
       _selectedIds.map((eid) => {'equipment_id': eid}).toList(),
     );
@@ -118,10 +118,10 @@ class _EquipmentChecklistScreenState extends State<EquipmentChecklistScreen> {
       submitLabel: 'Submit & Proceed to Fit-to-Fly',
       onSubmitComplete: (ctx, id, title) async {
         final provider = ctx.read<AppProvider>();
-        final mission = await DatabaseHelper.instance.getMissionById(id);
+        final mission = await FlightRepository.instance.getMission(id);
         if (mission != null) {
           mission.hasEquipmentComplete = true;
-          await provider.updateMission(mission);
+          await provider.saveProgress(mission);
         }
         if (!ctx.mounted) return;
         Navigator.of(ctx).push(MaterialPageRoute(

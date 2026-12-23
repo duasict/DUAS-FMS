@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../integration/module_gate.dart';
+import '../../integration/module_routes.dart';
 import '../../providers/app_provider.dart';
 import '../../providers/org_settings_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/mission_card.dart';
 import '../../widgets/skeleton_loader.dart';
-import '../aircraft/aircraft_screen.dart';
 import '../mission_details/mission_details_screen.dart';
 import '../reports/fleet_summary_screen.dart';
 
@@ -73,6 +74,7 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   // Sync banner
                   _SyncBanner(provider: provider),
+                  ModuleStatusBanner(onRecovered: provider.refresh),
 
                   // Stats grid
                   const SizedBox(height: 16),
@@ -99,7 +101,7 @@ class DashboardScreen extends StatelessWidget {
                         color: AppColors.danger,
                         bgColor: AppColors.dangerBg,
                         onTap: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const AircraftScreen())),
+                            MaterialPageRoute(builder: (_) => ModuleRoutes.aircraft())),
                       ),
                       StatCard(
                         label: 'Pending Concurrences',

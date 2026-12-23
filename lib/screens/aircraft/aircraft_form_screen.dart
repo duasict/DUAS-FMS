@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../database/database_helper.dart';
+import '../../modules/maintenance/data/maintenance_repository.dart';
 import '../../models/aircraft.dart';
 import '../../providers/app_provider.dart';
 import '../../theme/app_theme.dart';
@@ -80,7 +80,7 @@ class _AircraftFormScreenState extends State<AircraftFormScreen> {
     final mtow = double.tryParse(_mtowCtrl.text.trim()) ?? 0;
 
     setState(() => _isSaving = true);
-    final db = DatabaseHelper.instance;
+    final db = MaintenanceRepository.instance;
     final provider = context.read<AppProvider>();
     final navigator = Navigator.of(context);
 
@@ -141,7 +141,7 @@ class _AircraftFormScreenState extends State<AircraftFormScreen> {
     if (confirmed != true) return;
 
     setState(() => _isSaving = true);
-    await DatabaseHelper.instance.deleteAircraft(widget.aircraft!.id!);
+    await MaintenanceRepository.instance.deleteAircraft(widget.aircraft!.id!);
     await provider.refreshAircraft();
 
     if (!mounted) return;
