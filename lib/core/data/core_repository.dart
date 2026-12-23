@@ -10,6 +10,8 @@ import 'profile_mirror.dart';
 
 /// The signed-in profile and the alerts: the only data every module shares.
 class CoreRepository {
+  static late CoreRepository instance;
+
   CoreRepository({
     required DatabaseOpener opener,
     required LegacyDatabase legacy,
