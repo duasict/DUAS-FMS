@@ -1,5 +1,6 @@
 import { House, Settings } from 'lucide-react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
+import controls from '../core/controls.module.css';
 import styles from './App.module.css';
 import { HomePage } from './HomePage';
 import { modules } from './modules';
@@ -26,13 +27,13 @@ function Shell() {
           <img src="./icon.png" alt="" width={32} height={32} />
           DUAS FMS
         </span>
-        <NavLink to="/settings" className={styles.settings} aria-label="Settings">
+        <NavLink to="/settings" className={`${controls.control} ${styles.settings}`} aria-label="Settings">
           <Settings aria-hidden size={20} />
         </NavLink>
       </header>
       <nav className={styles.nav} aria-label="Main">
         {links.map(({ path, name, icon: Icon }) => (
-          <NavLink key={path} to={path} end={path === '/'} className={styles.link}>
+          <NavLink key={path} to={path} end={path === '/'} className={`${controls.control} ${styles.link}`}>
             <Icon aria-hidden size={20} />
             {name}
           </NavLink>

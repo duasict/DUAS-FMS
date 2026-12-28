@@ -1,3 +1,5 @@
+@layer fms-base, fms-controls;
+
 :root {
   color-scheme: light dark;
 
@@ -9,6 +11,7 @@
   --fms-text-soft: light-dark(#444444, #c0c0c0);
   --fms-primary: #3b44ff;
   --fms-on-primary: #ffffff;
+  --fms-hover: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%));
   --fms-focus: light-dark(#3b44ff, #8ea0ff);
 
   --fms-gap: 16px;
@@ -17,6 +20,8 @@
 
   font-family: 'Inter Variable', system-ui, sans-serif;
   line-height: 1.5;
+  /* Room for the scrollbar is always kept, so pages never shift sideways. */
+  scrollbar-gutter: stable;
   background: var(--fms-background);
   color: var(--fms-text);
 }
@@ -45,11 +50,13 @@ p {
   margin: 0;
 }
 
-button,
-select,
-input {
-  font: inherit;
-  color: inherit;
+@layer fms-base {
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+  }
 }
 
 :focus-visible {

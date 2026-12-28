@@ -1,12 +1,12 @@
-.field {
-  margin: 0;
-  padding: 0;
-  border: 0;
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
-.legend {
-  margin-bottom: 12px;
-  padding: 0;
+.heading h2 {
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -21,33 +21,7 @@
   display: grid;
   place-items: center;
   min-width: 88px;
-  min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--fms-control-border);
-  border-radius: 10px;
-  background: var(--fms-background);
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.choice:hover {
-  border-color: var(--fms-focus);
-}
-
-.choice:active {
-  translate: 0 1px;
-}
-
-.choice:has(:checked) {
-  border-color: var(--fms-primary);
-  background: var(--fms-primary);
-  color: var(--fms-on-primary);
-}
-
-.choice:has(:focus-visible) {
-  outline: 3px solid var(--fms-focus);
-  outline-offset: 2px;
 }
 
 .choice input {

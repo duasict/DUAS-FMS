@@ -1,0 +1,45 @@
+.button {
+  position: relative;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+/* Easier to press than it looks. */
+.button::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.bubble {
+  position-area: block-start span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline;
+  max-width: min(280px, calc(100vw - 32px));
+  margin: 8px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--fms-control-border);
+  border-radius: var(--fms-radius);
+  background: var(--fms-background);
+  color: var(--fms-text);
+  font-size: 0.9375rem;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    opacity 0.2s var(--fms-ease),
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+}
+
+.bubble:popover-open {
+  opacity: 1;
+}
+
+@starting-style {
+  .bubble:popover-open {
+    opacity: 0;
+  }
+}

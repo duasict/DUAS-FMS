@@ -4,6 +4,17 @@
   align-content: start;
 }
 
+/* Only the page as a whole fades in, also when it replaces its skeleton. */
+.entering {
+  animation: fms-page-fade 0.25s var(--fms-ease);
+}
+
+@keyframes fms-page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .title {
   font-size: 1.75rem;
   line-height: 1.25;
@@ -18,21 +29,5 @@
 }
 
 .button {
-  min-height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--fms-control-border);
-  border-radius: 10px;
-  background: var(--fms-background);
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-
-.button:hover {
-  border-color: var(--fms-focus);
-  background: var(--fms-card);
-}
-
-.button:active {
-  translate: 0 1px;
 }
