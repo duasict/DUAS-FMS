@@ -43,7 +43,7 @@ sql -f "$here/dashboard_policies.sql"
 for file in "$root"/supabase/migrations/*.sql; do sql -f "$file" -f "$file"; done
 
 sql -f "$here/helpers.sql"
-for file in access accounts spaces versions; do sql -f "$here/$file.sql" >/dev/null; done
+for file in access accounts spaces versions flights; do sql -f "$here/$file.sql" >/dev/null; done
 sql -v options="$(cat "$root/shared/options.json")" -v risk="$(cat "$root/shared/risk.json")" -f "$here/options.sql" >/dev/null
 
 sql -At -c "SELECT CASE WHEN ok THEN 'pass  ' ELSE 'FAIL  ' END || what FROM results ORDER BY n" \
