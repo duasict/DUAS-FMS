@@ -1,0 +1,72 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--fms-control-border);
+  border-radius: var(--fms-radius);
+  background: var(--fms-background);
+  color: var(--fms-text);
+  translate: var(--fms-dialog-x, 0) var(--fms-dialog-y, 0);
+  opacity: 0;
+  transition:
+    opacity 0.2s var(--fms-ease),
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+}
+
+.dialog[open] {
+  opacity: 1;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition:
+    opacity 0.2s var(--fms-ease),
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .dialog[open],
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 0 24px;
+}
+
+.title {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.title:active {
+  cursor: grabbing;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+}
+
+.body {
+  padding: 12px 24px 24px;
+}

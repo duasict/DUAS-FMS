@@ -1,0 +1,20 @@
+/* The padding leaves room for focus rings, which would be clipped otherwise. */
+.outer {
+  margin: -6px;
+  overflow: clip;
+  transition: height 0.3s var(--fms-ease);
+}
+
+.inner {
+  padding: 6px;
+}
+
+.part {
+  animation: fms-part-fade 0.25s var(--fms-ease);
+}
+
+@keyframes fms-part-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -28,6 +28,19 @@
   background: var(--fms-card);
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 12px;
+}
+
+.heading h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .button {
   padding: 0 18px;
 }

@@ -23,6 +23,23 @@
     }
   }
 
+  .primary {
+    border-color: var(--fms-primary);
+    background: var(--fms-primary);
+    color: var(--fms-on-primary);
+  }
+
+  @media (hover: hover) {
+    .primary:hover {
+      background: color-mix(in srgb, var(--fms-primary), #000000 15%);
+    }
+  }
+
+  .control:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   .control:active {
     translate: 0 1px;
   }
