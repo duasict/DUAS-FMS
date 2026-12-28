@@ -1,8 +1,6 @@
 -- Every choice the apps offer (shared/options.json) must be accepted by the
 -- database. Expects :options to hold the file's text.
-CREATE TEMP TABLE option_results(ok BOOLEAN, what TEXT);
-
-INSERT INTO option_results
+INSERT INTO results(ok, what)
 SELECT coalesce(NOT EXISTS (
          SELECT 1 FROM jsonb_array_elements(:'options'::jsonb -> list) o
          WHERE position(quote_literal(o->>'value') IN def) = 0), false),
@@ -23,8 +21,3 @@ LEFT JOIN LATERAL (
   WHERE conrelid = ('public.' || tbl)::regclass AND contype = 'c'
     AND conname = tbl || '_' || col || '_check'
 ) c ON true;
-
-\pset format unaligned
-\pset tuples_only on
-SELECT CASE WHEN ok THEN 'pass  ' ELSE 'FAIL  ' END || what FROM option_results;
-SELECT count(*) FILTER (WHERE ok) || ' passed, ' || count(*) FILTER (WHERE NOT ok) || ' failed' FROM option_results;

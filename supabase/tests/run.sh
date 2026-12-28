@@ -40,13 +40,14 @@ sql -f "$here/supabase_stubs.sql"
 # Everything has to be safe to run twice.
 for pass in 1 2; do
   sql -f "$root/supabase/schema.sql"
+  [ $pass = 2 ] || sql -f "$here/dashboard_policies.sql"
   for file in "$root"/supabase/migrations/*.sql; do sql -f "$file"; done
 done
-sql -f "$here/dashboard_policies.sql"
 
-results=$(
-  sql -f "$here/access.sql"
-  sql -v options="$(cat "$root/shared/options.json")" -f "$here/options.sql"
-)
-echo "$results" | grep -E '^(pass|FAIL|[0-9]+ passed)'
-! echo "$results" | grep -q '^FAIL'
+sql -f "$here/helpers.sql"
+for file in access accounts spaces; do sql -f "$here/$file.sql" >/dev/null; done
+sql -v options="$(cat "$root/shared/options.json")" -f "$here/options.sql"
+
+sql -At -c "SELECT CASE WHEN ok THEN 'pass  ' ELSE 'FAIL  ' END || what FROM results ORDER BY n" \
+  -c "SELECT count(*) FILTER (WHERE ok) || ' passed, ' || count(*) FILTER (WHERE NOT ok) || ' failed' FROM results"
+[ "$(sql -At -c 'SELECT count(*) > 0 AND bool_and(ok) FROM results')" = t ]
