@@ -6,6 +6,10 @@
 .idea/
 *.iml
 
+# Settings that belong to one computer
+.env
+.env.*
+
 # Release signing, never commit these
 key.properties
 *.jks
