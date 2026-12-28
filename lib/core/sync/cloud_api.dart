@@ -11,6 +11,10 @@ class SyncAccount {
   const SyncAccount({required this.organizationId, required this.userId});
   final String organizationId;
   final String userId;
+
+  /// Where photos of this kind go. The cloud only accepts files under the
+  /// organization's own folder.
+  String photoFolder(String kind) => '$organizationId/$kind';
 }
 
 /// The few cloud operations that syncing needs. Tests replace this.

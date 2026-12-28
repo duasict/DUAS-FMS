@@ -3,6 +3,7 @@ import 'package:duas_fms_mobile/core/sync/cloud_api.dart';
 import 'package:duas_fms_mobile/integration/app_modules.dart';
 import 'package:duas_fms_mobile/models/aircraft.dart';
 import 'package:duas_fms_mobile/models/checklist_item.dart';
+import 'package:duas_fms_mobile/models/flight_log.dart';
 import 'package:duas_fms_mobile/models/hira_row.dart';
 import 'package:duas_fms_mobile/services/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,7 @@ void main() {
     await app.flight.insertIncidentReport({
       'mission_id': id, 'aircraft_id': craft, 'incident_date': '2026-01-01',
       'incident_type': 'Fly-Away', 'reported_to_caap': 1,
+      'photo_paths': '["/data/b.jpg"]',
       'created_at': '2026-01-01', 'is_synced': 0,
     });
     expect(await SyncService.unsyncedCount(app), 6);
@@ -79,7 +81,7 @@ void main() {
     final log = cloud.rows('maintenance_logs').single;
     expect(log['aircraft_id'], craftId);
     expect(log['parts_replaced'], ['Two props']);
-    expect(log['photo_paths'], '["maintenance/photo.jpg"]');
+    expect(log['photo_paths'], '["org/maintenance/photo.jpg"]');
     expect(cloud.rows('battery_logs').single['aircraft_id'], craftId);
     expect(cloud.rows('battery_logs').single['equipment_id'], packId);
     expect(cloud.rows('mission_equipment').single['equipment_id'], packId);
@@ -87,6 +89,7 @@ void main() {
     expect(incident['mission_id'], missionId);
     expect(incident['aircraft_id'], craftId);
     expect(incident['incident_type'], ['Fly-Away']);
+    expect(incident['photo_paths'], '["org/incidents/photo.jpg"]');
 
     await sync();
     expect(cloud.rows('maintenance_logs'), hasLength(1));
@@ -127,6 +130,25 @@ void main() {
     await app.maintenance.insertMaintenanceLog(maintenanceLog(craft));
     await sync();
     expect(cloud.rows('maintenance_logs').single['aircraft_id'], isNull);
+  });
+
+  test("flight log photos go in the organization's own folder", () async {
+    final id = await createMission();
+    await app.flight.insertFlightLog(FlightLog(
+      missionId: id,
+      dateTime: '2026-01-10T08:00',
+      location: 'Davao',
+      platformType: 'multi-rotor',
+      model: 'M350',
+      missionType: 'Survey',
+      rpic: 'Ana',
+      vo: '',
+      tech: '',
+      photoPaths: ['/data/c.jpg'],
+    ));
+    expect((await sync()).isComplete, isTrue);
+    expect(cloud.rows('flight_logs').single['photo_paths'],
+        '["org/flight-logs/photo.jpg"]');
   });
 
   test('a log is kept back until its photos upload', () async {

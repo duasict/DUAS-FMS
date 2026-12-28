@@ -96,6 +96,8 @@ DUAS FMS Mobile provides a complete end-to-end mission management workflow for R
 - Supabase email/password authentication
 - Offline-first: encrypted SQLite is the primary local store; cloud sync pushes when online
 - Synced tables: missions (with crew, HIRA, checklists, flight plan, fit-to-fly record, flight log, flight legs), aircraft, equipment, mission equipment assignments, fit-to-fly battery selections, maintenance logs, battery logs, incident reports, mission documents
+- Photos are stored in the organization's own folder, and only its members can open them
+- Only a CRP's decision on a mission is recorded in the cloud. An approval given between phones without signal still has to be confirmed by the CRP online
 - Each module syncs separately; Data & Storage names any that still has records to send
 - Unsynced-record badge in the nav bar reflects all pending tables
 - Password reset via email

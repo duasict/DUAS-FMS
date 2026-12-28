@@ -25,8 +25,8 @@ class MaintenanceSync {
     final logs = [
       await uploadEach(await _repo.unsyncedLogs('maintenance_logs'),
           (row) async {
-        final photos =
-            await uploadPhotoList(_cloud, row['photo_paths'], 'maintenance');
+        final photos = await uploadPhotoList(
+            _cloud, row['photo_paths'], account.photoFolder('maintenance'));
         await _cloud.insert('maintenance_logs', {
           ...cloudLogRow(row, account,
               {'aircraft_id': _aircraftLink(aircraft[row['aircraft_id']])}),
