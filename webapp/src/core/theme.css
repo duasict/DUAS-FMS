@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light dark;
+
+  --fms-background: light-dark(#ffffff, #121212);
+  --fms-card: light-dark(#f2f2f2, #252525);
+  --fms-border: light-dark(#e4e4e4, #393939);
+  --fms-control-border: light-dark(#8a8a8a, #7a7a7a);
+  --fms-text: light-dark(#000000, #ffffff);
+  --fms-text-soft: light-dark(#444444, #c0c0c0);
+  --fms-primary: #3b44ff;
+  --fms-on-primary: #ffffff;
+  --fms-focus: light-dark(#3b44ff, #8ea0ff);
+
+  --fms-gap: 16px;
+  --fms-radius: 14px;
+  --fms-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  line-height: 1.5;
+  background: var(--fms-background);
+  color: var(--fms-text);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fms-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

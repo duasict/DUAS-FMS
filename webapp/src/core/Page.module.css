@@ -1,0 +1,38 @@
+.page {
+  display: grid;
+  gap: var(--fms-gap);
+  align-content: start;
+}
+
+.title {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.panel {
+  padding: 24px;
+  border: 1px solid var(--fms-border);
+  border-radius: var(--fms-radius);
+  background: var(--fms-card);
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--fms-control-border);
+  border-radius: 10px;
+  background: var(--fms-background);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.button:hover {
+  border-color: var(--fms-focus);
+  background: var(--fms-card);
+}
+
+.button:active {
+  translate: 0 1px;
+}
