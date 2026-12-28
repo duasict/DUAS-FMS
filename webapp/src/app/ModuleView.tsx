@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react';
 import pageStyles from '../core/Page.module.css';
 import { Button, Page, Panel } from '../core/Page';
+import skeleton from '../core/skeleton.module.css';
 import styles from './ModuleView.module.css';
 
 export type ModuleLoader = () => Promise<{ default: ComponentType }>;
@@ -47,8 +48,8 @@ function Failed({ name, onRetry }: { name: string; onRetry: () => void }) {
 function Skeleton({ name }: { name: string }) {
   return (
     <div role="status" aria-label={`Loading ${name}`} className={pageStyles.page}>
-      <div className={`${styles.block} ${styles.title}`} />
-      <div className={`${styles.block} ${styles.panel}`} />
+      <div className={`${skeleton.block} ${styles.title}`} />
+      <div className={`${skeleton.block} ${styles.panel}`} />
     </div>
   );
 }

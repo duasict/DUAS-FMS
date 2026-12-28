@@ -4,11 +4,17 @@
   min-height: 100dvh;
 }
 
+.side {
+  display: contents;
+}
+
 .bar {
   grid-area: bar;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
 }
 
@@ -27,6 +33,7 @@
   grid-area: nav;
   position: sticky;
   bottom: 0;
+  z-index: 1;
   display: flex;
   gap: 6px;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
@@ -45,10 +52,33 @@
   font-size: 0.6875rem;
 }
 
-.settings {
+.tools {
+  display: flex;
+  gap: 8px;
+}
+
+.tool {
   display: grid;
   place-items: center;
   width: 44px;
+}
+
+.spaces {
+  flex: 1 1 100%;
+}
+
+.toolOutline {
+  width: 44px;
+  height: 44px;
+}
+
+.switchOutline {
+  height: 44px;
+}
+
+.titleOutline {
+  width: 180px;
+  height: 2.1875rem;
 }
 
 .main {
@@ -58,16 +88,32 @@
 
 @media (min-width: 900px) {
   .shell {
-    grid-template: 'bar main' auto 'nav main' 1fr / 240px minmax(0, 1fr);
+    grid-template: 'side main' 1fr / 272px minmax(0, 1fr);
   }
 
-  .bar,
-  .nav {
+  /* Stays in view beside a long page. */
+  .side {
+    grid-area: side;
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100dvh;
     border-right: 1px solid var(--fms-border);
+    overflow-y: auto;
   }
 
   .bar {
+    align-content: start;
     padding: 20px 16px 12px;
+  }
+
+  /* Under each other, so a long name keeps to whole words. */
+  .spaces label {
+    flex-basis: 100%;
+  }
+
+  .switchOutline {
+    height: 96px;
   }
 
   .nav {

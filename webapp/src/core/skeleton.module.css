@@ -1,0 +1,41 @@
+/* The outline of something that is still loading. */
+.block {
+  border-radius: 8px;
+  background: var(--fms-border);
+  animation: fms-skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes fms-skeleton-pulse {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+.outline,
+.arrived {
+  display: grid;
+  gap: var(--fms-gap);
+}
+
+.arrived {
+  animation: fms-arrive 0.25s var(--fms-ease);
+}
+
+.panel {
+  border-radius: var(--fms-radius);
+}
+
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--fms-gap);
+}
+
+@keyframes fms-arrive {
+  from {
+    opacity: 0;
+  }
+}

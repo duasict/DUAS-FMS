@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import controls from './controls.module.css';
+import { InfoBubble } from './InfoBubble';
 import styles from './Page.module.css';
 
 export function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -11,10 +12,32 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-export function Panel({ children }: { children: ReactNode }) {
-  return <section className={styles.panel}>{children}</section>;
+export function Panel({ title, info, children }: { title?: string; info?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className={styles.panel} aria-labelledby={title && id}>
+      {title && (
+        <div className={styles.heading}>
+          <h2 id={id}>{title}</h2>
+          {info && <InfoBubble about={title.toLowerCase()}>{info}</InfoBubble>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
 }
 
-export function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className={`${controls.control} ${styles.button}`} />;
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** The main thing to do here. At most one in each form. */
+  primary?: boolean;
+}
+
+export function Button({ primary = false, ...props }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`${controls.control} ${primary ? controls.primary : ''} ${styles.button}`}
+    />
+  );
 }

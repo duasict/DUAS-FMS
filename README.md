@@ -2,7 +2,7 @@
 
 Flight management for drone operations: planning, flight records and maintenance.
 
-There are two apps that share one cloud project. The phone app also works without a signal. Both are at an early stage: they open and show their sections, but nothing can be recorded yet.
+There are two apps that share one cloud project. The phone app also works without a signal. Both are at an early stage: people can sign in and set up their organization in the web app, but flights cannot be recorded yet.
 
 | Folder | What it is |
 | --- | --- |
@@ -34,6 +34,15 @@ npm run dev                             # open while working on it
 npm run lint && npm test                # check and test
 npm run build                           # finished files in dist, for any static host
 ```
+
+It uses the live cloud project. To use another one, put its address and public key in `webapp/.env.local`:
+
+```sh
+VITE_CLOUD_URL=https://example.supabase.co
+VITE_CLOUD_KEY=sb_publishable_example
+```
+
+Accounts are confirmed, and forgotten passwords replaced, with a 6-digit code by email. The project's email templates for sign-up, password reset and email change therefore have to contain `{{ .Token }}`.
 
 Each section loads separately, so one that fails leaves the rest working. A test keeps them from using each other's code.
 
