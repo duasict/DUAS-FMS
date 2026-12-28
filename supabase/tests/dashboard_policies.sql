@@ -1,3 +1,5 @@
+-- As created in the dashboard of the live project.
 CREATE POLICY "mission_documents_org_auth 1ymhm0n_0" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='mission-documents' AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id=auth.uid()));
 CREATE POLICY "mission_documents_org_auth 1ymhm0n_1" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='mission-documents' AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id=auth.uid()));
 CREATE POLICY "mission_documents_org_auth 1ymhm0n_2" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id='mission-documents' AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id=auth.uid()));
+CREATE POLICY "mission_documents_org_auth 1ymhm0n_3" ON storage.objects FOR DELETE TO authenticated USING (bucket_id='mission-documents' AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id=auth.uid()));

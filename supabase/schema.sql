@@ -2,6 +2,8 @@
 -- DUAS FMS — Supabase PostgreSQL Schema
 -- Organization: Davao UAS (DUAS)
 -- Compliance: PCAR / CAAP RPAS Operations Manual v2.0
+--
+-- The starting point. Run this first, then every file in migrations/ in order.
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ─── Extensions ───────────────────────────────────────────────────────────────
