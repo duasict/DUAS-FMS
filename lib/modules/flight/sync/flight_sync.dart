@@ -114,12 +114,13 @@ class FlightSync {
     final log = await _repo.getFlightLog(id);
     if (log != null) {
       await _cloud.upsert('flight_logs', onConflict: 'mission_id',
-          {...shared, ...await _flightLogPayload(log)});
+          {...shared, ...await _flightLogPayload(log, account)});
     }
     await _repo.missions.finishUpload(id);
   }
 
-  Future<Map<String, dynamic>> _flightLogPayload(FlightLog log) async => {
+  Future<Map<String, dynamic>> _flightLogPayload(
+          FlightLog log, SyncAccount account) async => {
         'date_time': log.dateTime,
         'location': log.location,
         if (log.latitude != null) 'latitude': log.latitude,
@@ -148,8 +149,8 @@ class FlightSync {
           'data_photos': log.dataCapturedPhotos,
         if (log.dataCapturedVideo != null) 'data_video': log.dataCapturedVideo,
         'data_lidar': log.dataCapturedLidar,
-        'photo_paths':
-            jsonEncode(await uploadPhotos(_cloud, log.photoPaths, 'flight-logs')),
+        'photo_paths': jsonEncode(await uploadPhotos(
+            _cloud, log.photoPaths, account.photoFolder('flight-logs'))),
         'next_maintenance': log.nextMaintenance,
       };
 
@@ -158,8 +159,8 @@ class FlightSync {
     final missionId = row['mission_id'] as int?;
     final mission =
         missionId == null ? null : await _repo.getMission(missionId);
-    final photos =
-        await uploadPhotoList(_cloud, row['photo_paths'], 'incidents');
+    final photos = await uploadPhotoList(
+        _cloud, row['photo_paths'], account.photoFolder('incidents'));
     await _cloud.insert('incident_reports', {
       ...cloudLogRow(row, account, {
         if (mission != null)
