@@ -1,0 +1,138 @@
+{
+  "memberRoles": [
+    { "value": "crp", "label": "Chief Remote Pilot" },
+    { "value": "pic", "label": "Pilot in Command" },
+    { "value": "vo", "label": "Visual Observer" },
+    { "value": "gcs", "label": "GCS Operator" },
+    { "value": "tech", "label": "Technician" }
+  ],
+  "crewRoles": [
+    { "value": "rpic", "label": "Remote Pilot in Command" },
+    { "value": "vo", "label": "Visual Observer" },
+    { "value": "gcs", "label": "GCS Operator" },
+    { "value": "tech", "label": "Technician" }
+  ],
+  "missionStatuses": [
+    { "value": "planning", "label": "Planning" },
+    { "value": "in_progress", "label": "In progress" },
+    { "value": "completed", "label": "Completed" },
+    { "value": "cancelled", "label": "Cancelled" }
+  ],
+  "environments": [
+    { "value": "Rural / Agricultural", "label": "Rural / Agricultural" },
+    { "value": "Urban / Infrastructure", "label": "Urban / Infrastructure" },
+    { "value": "Mountainous / Remote", "label": "Mountainous / Remote" },
+    { "value": "Coastal / Maritime", "label": "Coastal / Maritime" },
+    { "value": "Industrial / Commercial", "label": "Industrial / Commercial" },
+    { "value": "Training Area", "label": "Training Area" }
+  ],
+  "airspaceClasses": [
+    { "value": "A", "label": "A" },
+    { "value": "B", "label": "B" },
+    { "value": "C", "label": "C" },
+    { "value": "D", "label": "D" },
+    { "value": "E", "label": "E" },
+    { "value": "G (Uncontrolled)", "label": "G (Uncontrolled)" },
+    { "value": "Restricted", "label": "Restricted" },
+    { "value": "Danger", "label": "Danger" }
+  ],
+  "documentTypes": [
+    { "value": "travel_order", "label": "Travel Order" },
+    { "value": "site_permission", "label": "Site Permission" },
+    { "value": "property_owner", "label": "Property Owner" }
+  ],
+  "permissionTypes": [
+    { "value": "CAAP", "label": "CAAP" },
+    { "value": "Agency", "label": "Agency" },
+    { "value": "Police / Military", "label": "Police / Military" },
+    { "value": "LGU", "label": "LGU" },
+    { "value": "Barangay", "label": "Barangay" }
+  ],
+  "missionTypes": [
+    { "value": "Agri", "label": "Agri" },
+    { "value": "Survey", "label": "Survey" },
+    { "value": "Infra", "label": "Infra" },
+    { "value": "Emergency", "label": "Emergency" },
+    { "value": "R&D", "label": "R&D" },
+    { "value": "Training", "label": "Training" }
+  ],
+  "payloads": [
+    { "value": "RGB (24MP)", "label": "RGB (24MP)" },
+    { "value": "RGB (61MP)", "label": "RGB (61MP)" },
+    { "value": "Multispectral", "label": "Multispectral" },
+    { "value": "EO/IR", "label": "EO/IR" },
+    { "value": "LiDAR", "label": "LiDAR" },
+    { "value": "Cargo", "label": "Cargo" }
+  ],
+  "anomalies": [
+    { "value": "None", "label": "None" },
+    { "value": "Link Loss", "label": "Link Loss" },
+    { "value": "Low Bat", "label": "Low Bat" },
+    { "value": "Motor Fail", "label": "Motor Fail" },
+    { "value": "Weather", "label": "Weather" },
+    { "value": "Other", "label": "Other" }
+  ],
+  "incidentTypes": [
+    { "value": "near_miss", "label": "Near miss" },
+    { "value": "accident", "label": "Accident" },
+    { "value": "equipment_failure", "label": "Equipment failure" },
+    { "value": "weather", "label": "Weather" },
+    { "value": "other", "label": "Other" }
+  ],
+  "incidentSeverities": [
+    { "value": "minor", "label": "Minor" },
+    { "value": "moderate", "label": "Moderate" },
+    { "value": "serious", "label": "Serious" },
+    { "value": "fatal", "label": "Fatal" }
+  ],
+  "aircraftTypes": [
+    { "value": "multi-rotor", "label": "Multi-rotor" },
+    { "value": "vtol", "label": "VTOL Fixed-Wing" }
+  ],
+  "aircraftStatuses": [
+    { "value": "serviceable", "label": "Serviceable" },
+    { "value": "under_maintenance", "label": "Under maintenance" },
+    { "value": "unserviceable", "label": "Unserviceable" }
+  ],
+  "maintenanceTypes": [
+    { "value": "scheduled", "label": "Scheduled" },
+    { "value": "unscheduled", "label": "Unscheduled" },
+    { "value": "post-incident", "label": "Post-incident" },
+    { "value": "inspection", "label": "Inspection" }
+  ],
+  "airworthinessStatuses": [
+    { "value": "serviceable", "label": "Serviceable" },
+    { "value": "under_maintenance", "label": "Under maintenance" },
+    { "value": "unserviceable", "label": "Unserviceable" }
+  ],
+  "equipmentTypes": [
+    { "value": "battery", "label": "Battery" },
+    { "value": "charger", "label": "Charger" },
+    { "value": "ground_support", "label": "Ground Support" },
+    { "value": "ppe", "label": "PPE" },
+    { "value": "tool", "label": "Tool" },
+    { "value": "other", "label": "Other" }
+  ],
+  "equipmentConditions": [
+    { "value": "serviceable", "label": "Serviceable" },
+    { "value": "unserviceable", "label": "Unserviceable" },
+    { "value": "retired", "label": "Retired" }
+  ],
+  "batteryTypes": [
+    { "value": "1S", "label": "1S" },
+    { "value": "2S", "label": "2S" },
+    { "value": "3S", "label": "3S" },
+    { "value": "4S", "label": "4S" },
+    { "value": "5S", "label": "5S" },
+    { "value": "6S", "label": "6S" },
+    { "value": "8S", "label": "8S" },
+    { "value": "10S", "label": "10S" },
+    { "value": "12S", "label": "12S" },
+    { "value": "14S", "label": "14S" }
+  ],
+  "batteryStatuses": [
+    { "value": "good", "label": "Good" },
+    { "value": "degraded", "label": "Degraded" },
+    { "value": "retired", "label": "Retired" }
+  ]
+}

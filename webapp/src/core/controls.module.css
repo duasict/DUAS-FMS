@@ -1,0 +1,41 @@
+/* The one look for everything that can be pressed. It sits in a layer, so a
+   component can set its own size and layout on top. */
+@layer fms-controls {
+  .control {
+    min-height: 44px;
+    border: 1px solid var(--fms-control-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fms-text);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color 0.15s var(--fms-ease),
+      background-color 0.15s var(--fms-ease),
+      color 0.15s var(--fms-ease);
+  }
+
+  @media (hover: hover) {
+    .control:hover {
+      border-color: var(--fms-focus);
+      background: var(--fms-hover);
+    }
+  }
+
+  .control:active {
+    translate: 0 1px;
+  }
+
+  .control:has(:focus-visible) {
+    outline: 3px solid var(--fms-focus);
+    outline-offset: 2px;
+  }
+
+  .control[aria-current='page'],
+  .control:has(:checked) {
+    border-color: var(--fms-primary);
+    background: var(--fms-primary);
+    color: var(--fms-on-primary);
+  }
+}

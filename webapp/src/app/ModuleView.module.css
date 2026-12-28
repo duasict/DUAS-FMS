@@ -1,0 +1,30 @@
+.block {
+  border-radius: 8px;
+  background: var(--fms-border);
+  animation: fms-skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.title {
+  width: 180px;
+  height: 2.1875rem;
+}
+
+.panel {
+  height: 74px;
+  border-radius: var(--fms-radius);
+}
+
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--fms-gap);
+}
+
+@keyframes fms-skeleton-pulse {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
