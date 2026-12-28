@@ -1,0 +1,206 @@
+{
+  "equipment": {
+    "title": "Equipment",
+    "sections": [
+      {
+        "title": "A. LI-ION BATTERIES",
+        "items": [
+          "Battery cells ≥3.8V/cell, no swelling or damage",
+          "Charge level: ≥95% for deployment",
+          "Cycle count logged in maintenance record",
+          "Battery storage bag / fireproof case ready"
+        ]
+      },
+      {
+        "title": "B. PROPELLERS",
+        "items": [
+          "Propellers inspected: no cracks, chips, or warping"
+        ]
+      },
+      {
+        "title": "C. GCS & RADIOS",
+        "items": [
+          "GCS/tablet powered and connected",
+          "RC transmitter charged, bound, and calibrated",
+          "Communication radios checked and operational",
+          "Backup communication device available"
+        ]
+      },
+      {
+        "title": "D. UAS/RPAS",
+        "items": [
+          "Airframe: no visible damage, all arms secured",
+          "Motors: spin freely, no unusual sounds",
+          "Gimbal: powered, level, and free-moving",
+          "SD card / storage media inserted and formatted",
+          "GPS/GNSS antenna: clear of obstructions",
+          "Airworthiness tag (Annex E): Serviceable"
+        ]
+      }
+    ]
+  },
+  "fit_to_fly": {
+    "title": "Fit-to-Fly",
+    "sections": [
+      {
+        "title": "A. AIRCRAFT CONDITION",
+        "items": [
+          "Airframe integrity confirmed (no cracks, dents, or loose components)",
+          "All fasteners tightened and secured",
+          "Landing gear checked and operational"
+        ]
+      },
+      {
+        "title": "B. PROPULSION SYSTEM",
+        "items": [
+          "Motors and ESCs inspected (no heat damage, loose wires)",
+          "Propellers torqued to spec and firmly attached"
+        ]
+      },
+      {
+        "title": "C. POWER SYSTEM",
+        "items": [
+          "Main battery charged ≥95%, voltage within spec",
+          "Backup battery (if equipped) charged and tested"
+        ]
+      },
+      {
+        "title": "D. PAYLOAD CHECK",
+        "items": [
+          "Payload securely mounted, cables routed correctly",
+          "Payload powered on and functional (video feed active)"
+        ]
+      },
+      {
+        "title": "E. CONTROLLER & COMMUNICATION",
+        "items": [
+          "RC transmitter charged and bound to aircraft",
+          "GCS/tablet connected, mission plan uploaded and verified",
+          "Telemetry and data links tested (RSSI ≥70%)"
+        ]
+      },
+      {
+        "title": "F. NAVIGATION & SENSORS",
+        "items": [
+          "GPS lock confirmed (≥8 satellites, HDOP ≤2.0)",
+          "Compass calibrated, no interference",
+          "Barometer and IMU stable in GCS"
+        ]
+      }
+    ]
+  },
+  "preflight": {
+    "title": "Pre-flight",
+    "sections": [
+      {
+        "title": "A. MISSION & CREW",
+        "items": [
+          "Flight Plan approved (Ch 3.4)",
+          "RPIC assigned and briefed (Annex I signed)",
+          "VO assigned (if required; no RPL needed)",
+          "Maintenance Head present (if post-maintenance/new platform)",
+          "Crew fitness confirmed (no fatigue, illness, impairment)"
+        ]
+      },
+      {
+        "title": "B. AIRCRAFT & PAYLOAD",
+        "items": [
+          "Visual inspection: airframe, arms, motors, props (no cracks/damage)",
+          "Propellers: no chips/warping; torque verified (MR: 0.8 Nm, VFW: 1.2 Nm)",
+          "Battery: ≥95% charge, ≥3.8 V/cell, no swelling, cycle count logged",
+          "Payload: mounted securely, gimbal free-moving, power on",
+          "Airworthiness tag: Serviceable (per Annex E)"
+        ]
+      },
+      {
+        "title": "C. GCS & COMMUNICATION",
+        "items": [
+          "GCS powered, OS/firmware updated, QBase/Mission Planner loaded",
+          "RC transmitter calibrated, sticks centered, failsafe triggers tested",
+          "Link test: RSSI ≥70%, latency <100 ms, CSL encrypted (if equipped)",
+          "Compass & IMU calibrated (green status in GCS)",
+          "RTH altitude set: ≥120 m AGL (Multi-rotor), ≥200 m AGL (VTOL)"
+        ]
+      },
+      {
+        "title": "D. ENVIRONMENT & SAFETY",
+        "items": [
+          "NOTAMs checked (no activity in ops area)",
+          "Weather: wind ≤12 m/s (MR), ≤16 m/s (VFW), no rain/fog",
+          "VLOS zone confirmed: clear, ≥500 m radius, no obstacles",
+          "Emergency landing zones identified",
+          "Manned aircraft activity monitored (VO positioned)"
+        ]
+      }
+    ]
+  },
+  "inflight": {
+    "title": "In-flight",
+    "sections": [
+      {
+        "title": "A. LAUNCH CHECKLIST",
+        "items": [
+          "GCS final telemetry OK (GPS 3D, AHRS stable)",
+          "Takeoff clearance given by RPIC",
+          "VO confirms VLOS maintained"
+        ]
+      },
+      {
+        "title": "B. EN ROUTE CHECKLIST",
+        "items": [
+          "Telemetry Link Stable; Link strength ≥60%",
+          "Flight path followed",
+          "Altitude within plan (±10 m)",
+          "Battery ≥30% (VTOL) / ≥20% (Quad)",
+          "VO continuously scanning airspace",
+          "Payload recording (video/photo count increasing)",
+          "Weather stable (no sudden gusts/visibility loss)"
+        ]
+      },
+      {
+        "title": "C. CONTINGENCY CHECKLIST",
+        "items": [
+          "RTH triggered (if link loss >20 sec)",
+          "Manual takeover executed (if ATTI mode required)",
+          "Emergency landing initiated (if battery <20%)"
+        ]
+      }
+    ]
+  },
+  "postflight": {
+    "title": "Post-flight",
+    "sections": [
+      {
+        "title": "A. AIRCRAFT & PAYLOAD",
+        "items": [
+          "Aircraft secured, power off",
+          "Visual inspection: airframe damage",
+          "Visual inspection: propeller",
+          "Visual inspection: motor",
+          "Visual inspection: gimbal alignment",
+          "Battery cooled and logged",
+          "Battery discharged to 3.8 V/cell within 24 hrs",
+          "Flight Data downloaded",
+          "Data offloaded: photos/videos verified and complete"
+        ]
+      },
+      {
+        "title": "B. DOCUMENTATION",
+        "items": [
+          "Flight Log (Annex D) completed",
+          "Anomalies logged (e.g., link drop, wind shear)",
+          "Debrief conducted (RPIC, VO)"
+        ]
+      },
+      {
+        "title": "C. MAINTENANCE ACTIONS",
+        "items": [
+          "Propellers inspected/replaced",
+          "Motors/ESCs checked for heat/dust",
+          "Airframe stress points examined",
+          "Next maintenance due: ______ hrs / __________ date"
+        ]
+      }
+    ]
+  }
+}

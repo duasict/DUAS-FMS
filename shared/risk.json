@@ -1,0 +1,9 @@
+{
+  "scale": { "min": 1, "max": 5 },
+  "levels": [
+    { "level": "low", "label": "Low", "from": 1, "to": 4 },
+    { "level": "medium", "label": "Medium", "from": 5, "to": 8 },
+    { "level": "high", "label": "High", "from": 9, "to": 25 }
+  ],
+  "approvalFrom": 9
+}
