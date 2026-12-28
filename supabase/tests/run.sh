@@ -38,15 +38,13 @@ export PGDATABASE=fms_test PGOPTIONS='-c client_min_messages=error'
 
 sql -f "$here/supabase_stubs.sql"
 # Everything has to be safe to run twice.
-for pass in 1 2; do
-  sql -f "$root/supabase/schema.sql"
-  [ $pass = 2 ] || sql -f "$here/dashboard_policies.sql"
-  for file in "$root"/supabase/migrations/*.sql; do sql -f "$file"; done
-done
+sql -f "$root/supabase/schema.sql" -f "$root/supabase/schema.sql"
+sql -f "$here/dashboard_policies.sql"
+for file in "$root"/supabase/migrations/*.sql; do sql -f "$file" -f "$file"; done
 
 sql -f "$here/helpers.sql"
-for file in access accounts spaces; do sql -f "$here/$file.sql" >/dev/null; done
-sql -v options="$(cat "$root/shared/options.json")" -f "$here/options.sql"
+for file in access accounts spaces versions; do sql -f "$here/$file.sql" >/dev/null; done
+sql -v options="$(cat "$root/shared/options.json")" -v risk="$(cat "$root/shared/risk.json")" -f "$here/options.sql" >/dev/null
 
 sql -At -c "SELECT CASE WHEN ok THEN 'pass  ' ELSE 'FAIL  ' END || what FROM results ORDER BY n" \
   -c "SELECT count(*) FILTER (WHERE ok) || ' passed, ' || count(*) FILTER (WHERE NOT ok) || ' failed' FROM results"
